@@ -1,0 +1,134 @@
+# 跨平台逆向样本收集任务
+# 目标: 收集其他平台（Linux, iOS, Firmware, Blockchain）共25个样本
+
+task:
+  platforms:
+    - "linux-binary"
+    - "ios-app"
+    - "firmware-iot"
+    - "blockchain"
+  target_counts:
+    linux-binary: 10
+    ios-app: 5
+    firmware-iot: 5
+    blockchain: 3
+  total_needed: 23  # 当前已有1个cross-platform样本
+  current_counts:
+    cross-platform: 1
+
+search:
+  base_url: "https://bbs.kanxue.com"
+  keywords_by_platform:
+    linux-binary:
+      - "Linux逆向"
+      - "ELF"
+      - "Linux漏洞"
+      - "pwn"
+      - "栈溢出"
+      - "堆溢出"
+    ios-app:
+      - "iOS逆向"
+      - "IPA"
+      - "ARM64"
+      - "LLDB"
+      - "越狱"
+      - "代码签名"
+    firmware-iot:
+      - "固件分析"
+      - "IoT逆向"
+      - "路由器漏洞"
+      - "binwalk"
+      - "qemu"
+      - "嵌入式"
+    blockchain:
+      - "智能合约"
+      - "Ethereum"
+      - "EVM"
+      - "solidity漏洞"
+      - "DeFi"
+      - "审计"
+  filters:
+    min_replies: 15
+    include_featured: true
+
+collection:
+  method: "manual_search"
+  # 各板块链接：
+  # Linux: https://bbs.kanxue.com/forum-145-1.htm
+  # iOS: https://bbs.kanxue.com/forum-251-1.htm
+  # 区块链: https://bbs.kanxue.com/forum-305-1.htm
+  # IoT: 可能分散在各板块
+  
+output:
+  samples_dir: "platforms/{platform}/samples"
+  raw_dir: "raw/{platform}"
+  metadata_template: "extraction/template.json"
+
+priority_tools:
+  linux-binary:
+    - "gdb"
+    - "peda"
+    - "pwndbg"
+    - "rp++"
+    - "one_gadget"
+  ios-app:
+    - "LLDB"
+    - "class-dump"
+    - "Hopper"
+    - "Cydia Substrate"
+  firmware-iot:
+    - "binwalk"
+    - "firmware-mod-kit"
+    - "qemu"
+    - "FIRMADYNE"
+    - "angr"
+  blockchain:
+    - "Manticore"
+    - "Mythril"
+    - "Slither"
+    - "Echidna"
+    - "Hardhat"
+
+expected_subtypes:
+  linux-binary:
+    - "stack_overflow"
+    - "heap_overflow"
+    - "format_string"
+    - "rop_chain"
+    - "signal_handling"
+  ios-app:
+    - "code_signature"
+    - "anti_debug"
+    - "jailbreak_detection"
+    - "encryption_bypass"
+  firmware-iot:
+    - "vulnerability_scanning"
+    - "extraction"
+    - "emulation"
+    - "network_fuzzing"
+  blockchain:
+    - "reentrancy"
+    - "integer_overflow"
+    - "access_control"
+    - "randomness"
+
+quality_target:
+  avg_score: ">=7.5"
+  min_score: 5
+  max_low_quality: 8
+
+notes: |
+  当前跨平台样本仅1个（007），需大规模补充
+  重点领域：
+  1. Linux pwn（CTF常见）5-10个
+  2. iOS应用逆向（签名、越狱检测）3-5个
+  3. IoT固件（路由器、摄像头）3-5个
+  4. 智能合约审计（EVM）2-3个
+  
+  这些平台样本较少，但质量通常较高，适合作为深度案例
+
+---
+
+任务ID: task-cross-collect-01
+创建时间: 2025-03-15
+预计完成: 3-4小时

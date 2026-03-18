@@ -1,0 +1,71 @@
+# Web 逆向样本收集任务
+# 目标: 收集20个高质量Web应用逆向分析报告
+
+task:
+  platform: "web-application"
+  target_count: 20
+  current_count: 1
+  needed: 19
+
+search:
+  base_url: "https://bbs.kanxue.com"
+  keywords:
+    - "JavaScript逆向"
+    - "WASM"
+    - "WebAssembly"
+    - "混淆"
+    - "验证码"
+    - "爬虫对抗"
+    - "前端加密"
+    - "反爬虫"
+    - "签名算法"
+  filters:
+    min_replies: 15
+    include_featured: true
+
+collection:
+  method: "manual_search"
+  # 看雪Web安全板块: https://bbs.kanxue.com/forum-243-1.htm
+  
+output:
+  samples_dir: "platforms/web-application/samples"
+  raw_dir: "raw/web-application"
+  metadata_template: "extraction/template.json"
+
+priority_tools:
+  - "Chrome DevTools"
+  - "Frida"
+  - "de4js"
+  - "wasm2wat"
+  - "Burp Suite"
+  - "mitmproxy"
+
+expected_subtypes:
+  - "javascript_deobfuscation"
+  - "wasm_analysis"
+  - "captcha_reverse"
+  - "signature_algorithm"
+  - "anti_crawling"
+  - "web_vulnerability"
+
+quality_target:
+  avg_score: ">=8.0"
+  min_score: 6
+  max_low_quality: 5
+
+notes: |
+  Web样本已积累1个（003），质量9.0
+  需补充19个，重点关注：
+  1. 验证码算法（极验、腾讯、谷歌）5-8个
+  2. WASM逆向（WebAssembly混淆）4-6个
+  3. 前端签名算法（Token、签名）5-8个
+  4. 反爬虫技术（IP限制、指纹）3-5个
+  5. JavaScript VM/解释器（自定义混淆）3-5个
+  
+  当前样本3是极验3，需补充其他验证码类型
+
+---
+
+任务ID: task-web-collect-01
+创建时间: 2025-03-15
+预计完成: 1.5-2小时

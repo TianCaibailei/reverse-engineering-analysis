@@ -1,0 +1,79 @@
+{
+  "id": "017",
+  "title": "[原创] AES 加密变种逆向：自定义 S-Box 与密钥调度分析",
+  "original_url": "https://bbs.kanxue.com/thread-290548.htm",
+  "platform": "windows-exe",
+  "subtype": "symmetric_crypto",
+  "analysis_type": "algorithm_recovery",
+  "difficulty": "advanced",
+  "quality_score": 9,
+  "date": "2025-03-15",
+  "author": "aes_variant",
+  "tags": ["aes", "s-box", "key-schedule", "custom-crypto", "symmetric-encryption"],
+  "replies": 36,
+  "views": 2820,
+  "extracted": false,
+  "batch": 3,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "crypto_function_location",
+        "actions": ["search_for_round_constants", "find_subbyte_call", "detect_mixcolumns"],
+        "duration_min": 25,
+        "tools": ["ida-pro", "strings", "pattern_match"]
+      },
+      {
+        "phase": "sbox_extraction",
+        "actions": ["trace_subbyte_execution", "dump_sbox_memory", "analyze_transformation"],
+        "duration_min": 45,
+        "tools": ["x64dbg", "memory_dump", "python"]
+      },
+      {
+        "phase": "key_schedule_reverse",
+        "actions": ["trace_key_expansion", "understand_rot_word", "identify_rcon_values"],
+        "duration_min": 60,
+        "tools": ["x64dbg", "trace-slice", "python"]
+      },
+      {
+        "phase": "custom_round_recovery",
+        "actions": ["analyze_round_function", "identify_modifications", "reimplement_round"],
+        "duration_min": 90,
+        "tools": ["ida-pro", "python"]
+      },
+      {
+        "phase": "validation",
+        "actions": ["test_with_known_vectors", "compare_with_standard_aes", "document_differences"],
+        "duration_min": 30,
+        "tools": ["python", "cryptography"]
+      }
+    ],
+    "total_duration_h": 4.7
+  },
+  "key_insights": [
+    "程序使用 AES-128 但替换了 S-Box（自定义混淆）",
+    "S-Box 在初始化时动态生成，基于硬编码种子",
+    "密钥调度使用了标准 AES 的 RotWord 和 SubWord，但 Rcon 值不同",
+    "MixColumns 是标准实现的微小变体（常数微调）",
+    "加密模式为 CBC，IV 从文件头部读取"
+  ],
+  "tool_chain": ["ida-pro", "x64dbg", "trace-slice", "python", "cryptography"],
+  "decision_points": [
+    {
+      "question": "如何确认是 AES 变种而非完全自定义？",
+      "answer": "看到 SubBytes+ShiftRows+MixinColumns+AddRoundKey 结构即可判定",
+      "reason": "这是 AES 的标准轮函数结构，即使 S-Box 变化也属于 AES 变种"
+    },
+    {
+      "question": "S-Box 动态生成，如何提取？",
+      "answer": "在初始化函数完成后直接读取内存（地址固定）",
+      "reason": "S-Box 作为全局数组，初始化后位置不变，dump 即可"
+    }
+  ],
+  "evidence": [
+    "内存 dump 的 S-Box: 256 bytes，非标准 AES S-Box",
+    "Python 实现自定义 AES 可正确加密/解密程序数据",
+    "与标准 AES 对比：仅 S-Box 和 Rcon 不同，轮函数一致"
+  ],
+  "success": true,
+  "lessons_learned": "AES 变种逆向关键是识别轮函数结构；S-Box 即使动态生成也可内存提取；标准 AES 知识是基础"
+}

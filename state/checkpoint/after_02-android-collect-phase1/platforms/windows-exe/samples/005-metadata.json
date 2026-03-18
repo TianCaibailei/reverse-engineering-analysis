@@ -1,0 +1,17 @@
+{
+  "id": "005",
+  "title": "[原创] 一次由 DLL 静态依赖顺序引发的 Windows 7 崩溃排查",
+  "original_url": "https://bbs.kanxue.com/thread-290270.htm",
+  "platform": "windows-exe",
+  "subtype": "compatibility_troubleshooting",
+  "analysis_type": "system_debugging",
+  "difficulty": "advanced",
+  "quality_score": 9,
+  "date": "2026-03-05",
+  "author": "云净天鉴",
+  "tags": ["dll-load-order", "windows-7", "loader", "import-table", "hardware-breakpoint"],
+  "replies": 0,
+  "views": 2234,
+  "extracted": true,
+  "batch": 1
+}

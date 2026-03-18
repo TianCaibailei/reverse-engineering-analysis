@@ -1,0 +1,80 @@
+{
+  "id": "029",
+  "title": "[原创] 格式字符串漏洞利用：从信息泄露到任意地址写",
+  "original_url": "https://bbs.kanxue.com/thread-291256.htm",
+  "platform": "windows-exe",
+  "subtype": "format_string",
+  "analysis_type": "exploit_development",
+  "difficulty": "advanced",
+  "quality_score": 8,
+  "date": "2025-03-15",
+  "author": "format_string_exploiter",
+  "tags": ["format-string", "information-leak", "arbitrary-write", "printf", "exploit"],
+  "replies": 32,
+  "views": 2650,
+  "extracted": false,
+  "batch": 6,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "vulnerability_recognition",
+        "actions": ["search_for_printf_family", "identify_user_controlled_format", "determine_exploitability"],
+        "duration_min": 30,
+        "tools": ["ida-pro", "strings", "custom_scanner"]
+      },
+      {
+        "phase": "information_leak",
+        "actions": ["use_%x_or_%p_to_leak_stack", "determine_offset_calc", "leak_addresses"],
+        "duration_min": 45,
+        "tools": ["x64dbg", "pwntools", "custom_exploit"]
+      },
+      {
+        "phase": "arbitrary_write_setup",
+        "actions": ["understand_printf_internal", "locate_write_primitive", "construct_write_chain"],
+        "duration_min": 90,
+        "tools": ["ida-pro", "x64dbg", "debugger"]
+      },
+      {
+        "phase": "exploit_chain",
+        "actions": ["write_target_address", "trigger_shellcode", "bypass_dep_aslr"],
+        "duration_min": 90,
+        "tools": ["pwntools", "mona.py", "custom_script"]
+      },
+      {
+        "phase": "reliability_improvement",
+        "actions": ["handle_alignment", "test_multiple_times", "optimize_payload"],
+        "duration_min": 45,
+        "tools": ["debugger", "vm_snapshots"]
+      }
+    ],
+    "total_duration_h": 5.0
+  },
+  "key_insights": [
+    "格式字符串漏洞本质: printf(user_input) 未指定格式化参数",
+    "利用方式: %x 泄漏栈内容，%n 写入地址",
+    "需要先泄漏地址绕过 ASLR，再用 %n 写入关键指针（如 GOT 条目）",
+    "现代 Windows 有 SafeLink 等缓解，限制 %n 写入范围",
+    "利用链: leak → overwrite function pointer → ROP/shellcode"
+  ],
+  "tool_chain": ["ida-pro", "x64dbg", "pwntools", "mona.py", "custom_script"],
+  "decision_points": [
+    {
+      "question": "如何计算偏移？",
+      "answer": "发送 'AAAA%1$x' 系列，观察哪个偏移返回 '41414141'",
+      "reason": "格式字符串参数从栈读取，需要确定 %n 前的参数数量"
+    },
+    {
+      "question": "%n 写入多少字节？",
+      "answer": "通过精心构造字符串长度控制写入值",
+      "reason": "%n" 写入已输出的字节数，需要提前 padding"
+    }
+  ],
+  "evidence": [
+    "找到 printf(user_input) 在登录处理函数",
+    "泄漏 Stack cookie 和 SEH 指针，确认偏移 10",
+    "覆盖 __try__except 回调指针为 shellcode 地址",
+    "成功执行 calc.exe，提权到 SYSTEM"
+  ],
+  "success": true,
+  "lessons_learned": "格式字符串漏洞虽老，但仍有出现；利用需要精确的栈布局计算；信息泄露 + 任意写组合可绕过 ASLR+DEP；现代缓解需要额外绕过步骤"
+}

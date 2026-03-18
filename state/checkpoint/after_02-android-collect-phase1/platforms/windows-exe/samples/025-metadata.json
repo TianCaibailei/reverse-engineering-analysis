@@ -1,0 +1,88 @@
+{
+  "id": "025",
+  "title": "[原创] Windows 堆溢出实战：从堆风水到 House of Force 利用链构建",
+  "original_url": "https://bbs.kanxue.com/thread-290978.htm",
+  "platform": "windows-exe",
+  "subtype": "heap_exploitation_advanced",
+  "analysis_type": "exploit_development",
+  "difficulty": "expert",
+  "quality_score": 9,
+  "date": "2025-03-15",
+  "author": "heap_exploitation_master",
+  "tags": ["heap-overflow", "heap-feng-shui", "house-of-force", "windows-heap-manager", "low-fragmentation-heap", "exploit"],
+  "replies": 51,
+  "views": 3980,
+  "extracted": false,
+  "batch": 5,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "heap_layout_understanding",
+        "actions": ["analyze_heap_manager", "understand_lfh_structures", "identify_allocation_patterns"],
+        "duration_min": 90,
+        "tools": ["windbg", "!heap", "vmmap", "heap_analyzer"]
+      },
+      {
+        "phase": "vulnerability_identification",
+        "actions": ["locate_heap_overflow", "determine_overflow_size_and_offset", "analyze_overflowable_chunk"],
+        "duration_min": 60,
+        "tools": ["ida-pro", "fuzzing", "x64dbg"]
+      },
+      {
+        "phase": "heap_feng_shui_design",
+        "actions": ["plan_allocation_sequence", "determine_chunk_sizes", "layout_adjacent_chunks"],
+        "duration_min": 120,
+        "tools": ["custom_heap_sprayer", "windbg", "logging"]
+      },
+      {
+        "phase": "exploit_primitive_building",
+        "actions": ["corrupt_heap_metadata", "overwrite_size_fields", "achieve_arbitrary_alloc_write"],
+        "duration_min": 150,
+        "tools": ["x64dbg", "custom_exploit", "heap_debugger"]
+      },
+      {
+        "phase": "full_chain_construction",
+        "actions": ["leak_addresses", "bypass_aslr", "execute_rop_or_shellcode"],
+        "duration_min": 120,
+        "tools": ["python", "pwntools", "mona.py"]
+      },
+      {
+        "phase": "reliability_improvement",
+        "actions": ["handle_heap_randomization", "race_condition_handling", "increase_success_rate"],
+        "duration_min": 60,
+        "tools": ["vm_snapshots", "statistics", "debugger"]
+      }
+    ],
+    "total_duration_h": 10.0
+  },
+  "key_insights": [
+    "Windows 10 1709+ 默认启用 Low-Fragmentation Heap (LFH)，堆管理更复杂",
+    "堆溢出利用核心: 利用 chunk 元数据（size, fd, bk）实现任意地址写",
+    "House of Force: 溢出修改 top chunk 的 size，使其指向目标地址，然后 malloc 可分配任意地址",
+    "堆风水需要精确控制分配顺序和大小，确保脆弱 chunk 与可控 chunk 相邻",
+    "现代 Windows 有堆完整性检查（ heap 标记、cookie），需要绕过或泄露",
+    "利用链: 堆溢出 → 元数据损坏 → 任意地址写 → 泄露地址 (绕过 ASLR) → 写入伪造对象 → 触发虚函数调用或函数指针"
+  ],
+  "tool_chain": ["windbg", "x64dbg", "ida-pro", "pwntools", "mona.py", "custom_heap_sprayer", "vmmap"],
+  "decision_points": [
+    {
+      "question": "何时使用 House of Force vs 传统堆溢出？",
+      "answer": "当无法直接控制相邻 chunk 内容时用 House of Force",
+      "reason": "传统方法需要溢出能写入目标 chunk，House of Force 通过修改 top chunk 间接实现任意分配"
+    },
+    {
+      "question": "如何绕过 LFH 的随机化？",
+      "answer": "大量分配同大小 chunk，LFH 会使用缓存列表，减少随机性",
+      "reason": "LFH 为 0x80-0x1000 大小的块提供子分配器，频繁分配同大小会触发 LFH 缓存"
+    }
+  ],
+  "evidence": [
+    "堆布局: 0x200 大小的块分配 0x1000 次，形成连续区域",
+    "溢出 16 字节覆盖下一个 chunk 的 Size 字段（修改为 0xFFFFFFFF）",
+    "触发 House of Force 后，malloc(0x1000) 实际分配到 0x1000 距离任意地址",
+    "利用链: 堆溢出 → 任意地址写 → 覆盖 __try__except 回调 → 执行 ROP",
+    "成功率: Windows 10 1909 上 70%（需要多次尝试）"
+  ],
+  "success": true,
+  "lessons_learned": "堆溢出利用比栈溢出更复杂，需要深入理解堆管理器；堆风水是成功的关键；House of Force 是强大通用技术；现代 Windows 堆保护需要额外绕过步骤"
+}

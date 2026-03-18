@@ -1,0 +1,80 @@
+{
+  "id": "020",
+  "title": "[原创] Windows 内核驱动漏洞挖掘：从 IOCTL 到任意内存读写",
+  "original_url": "https://bbs.kanxue.com/thread-290712.htm",
+  "platform": "windows-exe",
+  "subtype": "kernel_driver",
+  "analysis_type": "kernel_vulnerability",
+  "difficulty": "expert",
+  "quality_score": 9,
+  "date": "2025-03-15",
+  "author": "kernel_hacker",
+  "tags": ["kernel-driver", "ioctl", "arbitrary-memory-read-write", "ntoskrnl", "unhandled-exception"],
+  "replies": 48,
+  "views": 3890,
+  "extracted": false,
+  "batch": 4,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "driver_enumeration",
+        "actions": ["list_loaded_drivers", "identify_third_party", "check_ vulnerabilities_public"],
+        "duration_min": 20,
+        "tools": ["driverquery", "winobj", "osr-loader"]
+      },
+      {
+        "phase": "ioctl_interface_analysis",
+        "actions": ["reverse_engineer_driver_entry", "extract_ioctl_codes", "understand_buffer_management"],
+        "duration_min": 90,
+        "tools": ["ida-pro", "winhex", "driver-loader"]
+      },
+      {
+        "phase": "vulnerability_discovery",
+        "actions": ["look_for_buffer_overflow", "identify_arbitrary_read_write", "check_race_conditions"],
+        "duration_min": 120,
+        "tools": ["ida-pro", "windbg", "kdriver-analyzer"]
+      },
+      {
+        "phase": "exploit_primitive",
+        "actions": ["craft_ioctl_packet", "achieve_arbitrary_read", "achieve_arbitrary_write"],
+        "duration_min": 90,
+        "tools": ["python", "ctypes", "kernel-debugger"]
+      },
+      {
+        "phase": "privilege_escalation",
+        "actions": ["read_token_privileges", "overwrite_acl", "spawn_system_shell"],
+        "duration_min": 60,
+        "tools": ["windbg", "msfvenom", "custom-exploit"]
+      }
+    ],
+    "total_duration_h": 6.5
+  },
+  "key_insights": [
+    "内核驱动通过 DeviceObject 暴露接口，IOCTL 代码定义在控制码中",
+    "常见漏洞: 未验证用户指针（ ProbeForRead/ProbeForWrite 缺失）导致任意内存读写",
+    "任意地址写可覆盖 HalDispatchTable 或 _ESP 实现提权",
+    "使用 WinDbg 内核调试配合虚拟机，可观察驱动内部状态",
+    "提权利用通常需要泄露内核基址（NtQuerySystemInformation）"
+  ],
+  "tool_chain": ["ida-pro", "windbg", "winobj", "osr-loader", "python", "msfvenom"],
+  "decision_points": [
+    {
+      "question": "如何定位 IOCTL 处理函数？",
+      "answer": "DriverObject->MajorFunction[IRP_MJ_DEVICE_CONTROL]",
+      "reason": "IOCTL 请求通过此函数路由，IDA 可交叉引用找到"
+    },
+    {
+      "question": "如何验证存在任意内存读写？",
+      "answer": "发送无效指针 + 有效长度，观察是否触发蓝屏或成功读取",
+      "reason": "未检查用户指针时，内核会直接解引用，导致任意读写"
+    }
+  ],
+  "evidence": [
+    "IOCTL 0x9C4024C8: 读取任意内存（参数: 地址 + 长度）",
+    "IOCTL 0x9C4024CC: 写入任意内存（参数: 地址 + 数据）",
+    "利用 HalDispatchTable 技巧，实现任意地址执行",
+    "成功从 Guest 用户提权到 SYSTEM"
+  ],
+  "success": true,
+  "lessons_learned": "内核驱动漏洞威力大但稳定性要求高；IOCTL 代码设计应严格验证；任意内存读写几乎总可利用"
+}

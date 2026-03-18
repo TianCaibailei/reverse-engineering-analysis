@@ -1,0 +1,80 @@
+{
+  "id": "032",
+  "title": "[原创] 竞态条件漏洞利用：多线程服务中的 TOCTOU 攻击",
+  "original_url": "https://bbs.kanxue.com/thread-291445.htm",
+  "platform": "windows-exe",
+  "subtype": "race_condition",
+  "analysis_type": "exploit_development",
+  "difficulty": "expert",
+  "quality_score": 9,
+  "date": "2025-03-15",
+  "author": "race_condition_hacker",
+  "tags": ["race-condition", "toctou", "multithreading", "service-exploitation", "symlink-attack"],
+  "replies": 36,
+  "views": 2890,
+  "extracted": false,
+  "batch": 6,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "vulnerability_identification",
+        "actions": ["search_for_time_of_check_time_of_use", "identify_race_windows", "analyze_thread_interleaving"],
+        "duration_min": 60,
+        "tools": ["ida-pro", "code_review", "static_analysis"]
+      },
+      {
+        "phase": "race_window_analysis",
+        "actions": ["determine_timing_gap", "understand_check_and_use", "find_injection_point"],
+        "duration_min": 45,
+        "tools": ["x64dbg", "windbg", "timing_analyzer"]
+      },
+      {
+        "phase": "attack_strategy",
+        "actions": ["design_race_trigger", "choose_injection_mechanism", "plan_resource_replacement"],
+        "duration_min": 60,
+        "tools": ["custom_racer", "process_hacker", "file_monitor"]
+      },
+      {
+        "phase": "exploit_implementation",
+        "actions": ["create_symlink_or_hardlink", "trigger_concurrent_access", "achieve_privilege_escalation"],
+        "duration_min": 120,
+        "tools": ["python", "winapi", "custom_race_tool"]
+      },
+      {
+        "phase": "reliability_enhancement",
+        "actions": ["increase_race_attempts", "optimize_timing", "handle_failures"],
+        "duration_min": 60,
+        "tools": ["debugger", "logging", "statistics"]
+      }
+    ],
+    "total_duration_h": 6.5
+  },
+  "key_insights": [
+    "TOCTOU (Time-of-Check-Time-of-Use): 检查和使用之间的时间窗口内，资源状态可被改变",
+    "经典场景: 服务进程检查文件路径权限 → 攻击者替换为符号链接 → 服务打开符号链接（提权）",
+    "Windows 服务以 SYSTEM 运行，检查 ACL 后打开，中间替换为 \\??\\C:\\Windows\\System32\\cmd.exe 的硬链接",
+    "需要高精度时序：线程/进程同步原语（事件、互斥体）在检查后、使用前插入",
+    "利用成功率依赖竞争激烈程度，通常需要数百次尝试"
+  ],
+  "tool_chain": ["ida-pro", "x64dbg", "windbg", "python", "process-hacker", "custom_racer"],
+  "decision_points": [
+    {
+      "question": "如何触发竞争窗口？",
+      "answer": "在服务线程检查后、打开前，快速替换文件/符号链接",
+      "reason": "需要精确控制在检查和使用之间的时间间隙内完成替换"
+    },
+    {
+      "question": "替换成什么？",
+      "answer": "硬链接到高权限资源（如系统文件）或设备路径（\\\\.\\PhysicalDrive0）",
+      "reason": "服务以SYSTEM打开，可获得SYSTEM句柄"
+    }
+  ],
+  "evidence": [
+    "服务代码: CheckFileAccess(path) → OpenFile(path)",
+    "窗口约 5ms（通过调试测量）",
+    "攻击工具: 在 5ms 内创建硬链接到目标文件，成功率高约 60%",
+    "最终以 SYSTEM 身份获得 cmd.exe 句柄，可读写系统文件"
+  ],
+  "success": true,
+  "lessons_learned": "竞态条件利用是时间艺术；需要精确测量竞争窗口；自动化竞争工具（多线程触发）可提高成功率；这类漏洞在现代异步编程中仍然存在"
+}

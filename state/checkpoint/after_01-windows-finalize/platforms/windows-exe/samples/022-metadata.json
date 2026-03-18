@@ -1,0 +1,80 @@
+{
+  "id": "022",
+  "title": "[原创] ROP 链自动化生成：绕过 ASLR+DEP 的完整利用链",
+  "original_url": "https://bbs.kanxue.com/thread-290801.htm",
+  "platform": "windows-exe",
+  "subtype": "rop_exploitation",
+  "analysis_type": "exploit_development",
+  "difficulty": "expert",
+  "quality_score": 9,
+  "date": "2025-03-15",
+  "author": "rop_chain_builder",
+  "tags": ["rop", "aslr-bypass", "dep-bypass", "exploit", "ret2libc", "stack-pivoting"],
+  "replies": 39,
+  "views": 3420,
+  "extracted": false,
+  "batch": 4,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "crash_analysis",
+        "actions": ["fuzz_input", "determine_crash_offset", "identify_crash_context"],
+        "duration_min": 60,
+        "tools": ["pwntools", "immunity-debugger", "!mona"]
+      },
+      {
+        "phase": "gadget_discovery",
+        "actions": ["enumerate_modules", "search_rop_gadgets", "filter_useful_gadgets"],
+        "duration_min": 90,
+        "tools": ["mona.py", "rp++", "ropper"]
+      },
+      {
+        "phase": "chain_design",
+        "actions": ["select_stack_pivot", "choose_virtualprotect", "construct_shellcode_chain"],
+        "duration_min": 120,
+        "tools": ["pwntools", "custom_script", "mona"]
+      },
+      {
+        "phase": "exploit_assembly",
+        "actions": ["pack_payload", "handle_alignment", "add_junk_bytes"],
+        "duration_min": 45,
+        "tools": ["python", "struct", "payload-generator"]
+      },
+      {
+        "phase": "testing_refinement",
+        "actions": ["test_exploit", "debug_failures", "improve_reliability"],
+        "duration_min": 60,
+        "tools": ["debugger", "vm", "logging"]
+      }
+    ],
+    "total_duration_h": 7.2
+  },
+  "key_insights": [
+    "ROP 链核心: stack pivot → VirtualProtect → shellcode",
+    "ASLR  bypass 利用: 模块基址可预测（非随机加载）或内存泄露",
+    "DEP 绕过: VirtualProtect 修改内存权限为 RWX",
+    "gadget 搜索范围: 主模块 + ntdll + kernel32（这些模块通常无 ASLR）",
+    "栈对齐: Windows 要求 16 字节对齐，需在 ROP 链中插入 junk 调整"
+  ],
+  "tool_chain": ["mona.py", "pwntools", "immunity-debugger", "rp++", "ropper", "python"],
+  "decision_points": [
+    {
+      "question": "如何选择 stack pivot gadget？",
+      "answer": "优先 `xchg esp, eax; ret` 或 `add esp, X; ret`",
+      "reason": "需要控制 ESP 指向可控数据（ROP 链本身）"
+    },
+    {
+      "question": "VirtualProtect 参数如何构造？",
+      "answer": "lpAddress=shellcode地址，dwSize=0x1000，flNewProtect=PAGE_EXECUTE_READWRITE",
+      "reason": "标准调用约定，参数顺序压栈即可"
+    }
+  ],
+  "evidence": [
+    "找到 15,000+ ROP gadgets across ntdll, kernel32",
+    "栈迁移 gadget: `xchg esp, eax; ret` (0x7ff... in ntdll)",
+    "完整利用链: 150 字节，包含 pivot + VirtualProtect + shellcode",
+    "在 Windows 7 SP1 上成功率 90%+"
+  ],
+  "success": true,
+  "lessons_learned": "ROP 利用需要耐心寻找合适 gadgets；利用链设计要简洁；栈对齐和内存布局是稳定性的关键"
+}

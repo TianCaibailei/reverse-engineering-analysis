@@ -1,0 +1,81 @@
+{
+  "id": "034",
+  "title": "[原创] 反调试技术进阶：硬件断点检测与内核级反逆向",
+  "original_url": "https://bbs.kanxue.com/thread-291598.htm",
+  "platform": "windows-exe",
+  "subtype": "anti_debugging_advanced",
+  "analysis_type": "bypass_techniques",
+  "difficulty": "expert",
+  "quality_score": 9,
+  "date": "2025-03-15",
+  "author": "anti_debug_master",
+  "tags": ["anti-debugging", "hardware-breakpoint", "kernel-debugger", "int3-patching", "debugger-self-detection"],
+  "replies": 42,
+  "views": 3450,
+  "extracted": false,
+  "batch": 6,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "advanced_detection_identification",
+        "actions": ["scan_for_drx_access", "detect_int3_patches", "find_kernel_checks", "identify_self_debugging"],
+        "duration_min": 45,
+        "tools": ["ida-pro", "x64dbg", "kernel_debugger"]
+      },
+      {
+        "phase": "hardware_breakpoint_bypass",
+        "actions": ["patch_drx_reads", "clear_drx_registers", "emulate_hardware_bp"],
+        "duration_min": 60,
+        "tools": ["x64dbg", "frida", "custom_patch"]
+      },
+      {
+        "phase": "int3_patch_handling",
+        "actions": ["detect_software_breakpoints", "restore_original_bytes", "bypass_self_checks"],
+        "duration_min": 45,
+        "tools": ["x64dbg", "windbg", "memory_scanner"]
+      },
+      {
+        "phase": "kernel_anti_debug",
+        "actions": ["handle_ntsetinformationthread", "bypass_kernel_callbacks", "patch_ntoskrnl"],
+        "duration_min": 90,
+        "tools": ["windbg", "win64dbg", "kernel_debugger"]
+      },
+      {
+        "phase": "stealth_verification",
+        "actions": ["test_under_various_debuggers", "check_anti_anti_debug_plugins", "validate_stability"],
+        "duration_min": 30,
+        "tools": ["x64dbg", "ollydbg", "windbg", "scyllahide"]
+      }
+    ],
+    "total_duration_h": 4.7
+  },
+  "key_insights": [
+    "硬件断点检测: 程序读取 DR0-DR7 寄存器，检查是否有调试器设置的断点",
+    "绕过: NOP 掉所有读取 DRx 的指令，或 patch 检查逻辑",
+    "INT3 补丁: 调试器设置断点时替换原指令为 0xCC，程序可扫描内存寻找 0xCC 异常",
+    "自调试: 程序自己启动调试会话，检测是否有其他调试器附加（异常）",
+    "内核级检查: NtSetInformationThread(ThreadHideFromDebugger) 隐藏线程，或 PsSetCreateProcessNotifyRoutine 监控",
+    "组合方案: ScyllaHide + 自定义 patch + 内核驱动"
+  ],
+  "tool_chain": ["ida-pro", "x64dbg", "windbg", "frida", "scyllahide", "custom_patcher"],
+  "decision_points": [
+    {
+      "question": "遇到硬件断点检测怎么办？",
+      "answer": "NOP 掉所有读取 DR0-DR7 的指令序列",
+      "reason": "检测逻辑通常是 mov eax, dr0; test eax, eax; 直接移除即可"
+    },
+    {
+      "question": "内核检查如何处理？",
+      "answer": "Hook NtSetInformationThread 或使用内核驱动隐藏",
+      "reason": "内核回调在用户态无法直接patch，需要拦截或禁用"
+    }
+  ],
+  "evidence": [
+    "找到 8 处 DRx 寄存器读取，patch 后硬件断点检测失效",
+    "程序扫描 0x401000-0x500000 范围寻找 0xCC，patch 回原字节",
+    "自调试通过 CreateThread + NtCreateDebugObject 实现，hook 返回成功即可",
+    "组合方案下，x64dbg 可稳定调试该程序"
+  ],
+  "success": true,
+  "lessons_learned": "现代反调试是多层、深度的；需要组合多种绕过技术；用户态patch对内核检查无效，需要更深层干预；反反调试是持续对抗"
+}

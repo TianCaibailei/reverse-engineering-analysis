@@ -1,0 +1,81 @@
+{
+  "id": "036",
+  "title": "[原创] 自定义 TLS 协议分析：从证书验证到会话密钥提取",
+  "original_url": "https://bbs.kanxue.com/thread-291745.htm",
+  "platform": "windows-exe",
+  "subtype": "crypto_protocol",
+  "analysis_type": "protocol_crypto",
+  "difficulty": "expert",
+  "quality_score": 9,
+  "date": "2025-03-15",
+  "author": "tls_protocol_hacker",
+  "tags": ["tls", "custom-crypto", "certificate-validation", "session-key-extraction", "protocol-analysis"],
+  "replies": 47,
+  "views": 3820,
+  "extracted": false,
+  "batch": 6,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "protocol_identification",
+        "actions": ["capture_traffic", "identify_handshake_pattern", "detect_custom_cipher_suites"],
+        "duration_min": 45,
+        "tools": ["wireshark", "openssl_s_client", "custom_sniffer"]
+      },
+      {
+        "phase": "certificate_validation_analysis",
+        "actions": ["reverse_cert_verify", "understand_trust_store", "find_validation_bypass"],
+        "duration_min": 90,
+        "tools": ["ida-pro", "x64dbg", "crypto_library"]
+      },
+      {
+        "phase": "key_exchange_reverse",
+        "actions": ["identify_key_exchange_method", "trace_premaster_secret", "extract_session_keys"],
+        "duration_min": 120,
+        "tools": ["x64dbg", "trace-slice", "python_crypto"]
+      },
+      {
+        "phase": "record_layer_analysis",
+        "actions": ["understand_encryption_mode", "extract_iv_generation", "analyze_mac_calculation"],
+        "duration_min": 90,
+        "tools": ["ida-pro", "wireshark_decrypt", "custom_script"]
+      },
+      {
+        "phase": "decryption_and_modification",
+        "actions": ["decrypt_live_traffic", "modify_encrypted_data", "reencrypt_and_inject"],
+        "duration_min": 60,
+        "tools": ["python", "scapy", "custom_tls_tool"]
+      }
+    ],
+    "total_duration_h": 8.2
+  },
+  "key_insights": [
+    "程序使用自定义 TLS 实现（非 OpenSSL），修改了密码套件和密钥派生",
+    "证书验证: 使用 Windows CertVerifyCertificateChainPolicy 但跳过 CRL 检查",
+    "密钥交换: ECDHE 但曲线为自定义 secp256r1 变种，点生成方式不同",
+    "会话密钥: PRF 使用 HMAC-SHA256，但 secret 拼接顺序非标准",
+    "成功提取主密钥后，可解密所有应用层数据（HTTP over TLS）",
+    "可中间人攻击：解密 → 修改 → 重加密，绕过证书验证"
+  ],
+  "tool_chain": ["wireshark", "ida-pro", "x64dbg", "python", "cryptography", "scapy"],
+  "decision_points": [
+    {
+      "question": "如何定位 TLS 握手处理代码？",
+      "answer": "搜索 SSL_read/SSL_write 交叉引用，或直接搜索 Alert 消息字符串",
+      "reason": "TLS 库通常有明确 API，可追溯到握手状态机"
+    },
+    {
+      "question": "如何获取会话密钥？",
+      "answer": "trace PRF 函数，追踪输入（premaster secret, client random, server random）",
+      "reason": "会话密钥 = PRF(premaster, client_random, server_random)"
+    }
+  ],
+  "evidence": [
+    "捕获完整 TLS 1.2 握手，识别出 ClientHello, ServerHello, Certificate, ServerHelloDone",
+    "IDA 中找到 custom_prf 函数，trace 获取 premaster secret（ECDHE 共享密钥）",
+    "Python 实现 PRF 计算 session keys，成功解密 Wireshark 捕获的 Application Data",
+    "中间人攻击: 修改 HTTP POST 数据，重加密，服务器正常处理"
+  ],
+  "success": true,
+  "lessons_learned": "自定义 TLS 实现常因偏离标准而出错；密钥派生是核心；一旦获取会话密钥，可解密所有流量；协议逆向需要结合动态 trace 和密码学知识"
+}

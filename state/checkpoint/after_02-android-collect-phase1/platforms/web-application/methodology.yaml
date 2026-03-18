@@ -1,0 +1,490 @@
+# Web Application 逆向分析标准方法论
+
+**基于样本**: 003 (极验3逆向分析)
+**样本数量**: 1个
+**平均质量**: 9.0/10
+**覆盖场景**: 验证码逆向、算法还原、前端混淆
+
+---
+
+## 1. 平台特性
+
+### 1.1 Web 逆向目标
+
+Web 逆向通常针对:
+- **JavaScript 混淆** (商业保护、防爬虫)
+- **验证码算法** (滑动、点选、拼图)
+- **前端加密** (参数签名、Token 生成)
+- **WebAssembly 模块** (高性能混淆)
+- **API 协议** (自定义加密传输)
+
+### 1.2 常见技术
+
+| 技术 | 描述 | 检测方法 |
+|------|------|---------|
+| JavaScript 混淆 | 变量名缩短、控制流扁平化、字符串加密 | 代码可读性差，大量 eval |
+| 域锁定 | 检查 document.domain, location.href | 非目标域名拒绝运行 |
+| 调试器检测 | debugger 语句，时间检测 | Chrome DevTools 打开时异常 |
+| 反爬虫 | 验证码、Token、频率限制 | 频繁请求触发验证 |
+| 代码虚拟化 | 自定义 VM 解释 JavaScript | 大 switch 分发，难以理解 |
+| WebAssembly | 核心逻辑编译为 WASM | .wasm 文件，binary 格式 |
+
+### 1.3 文件格式
+
+- **JavaScript**: .js, .mjs, 或内嵌在 HTML
+- **WebAssembly**: .wasm (二进制), .wat (文本)
+- **JSON Web Tokens**: JWT 签名验证
+- **Protobuf**: 二进制序列化
+
+---
+
+## 2. 标准工具链
+
+### 2.1 浏览器调试
+
+| 工具 | 用途 |
+|------|------|
+| **Chrome DevTools** | 主要调试环境（Sources, Network, Console） |
+| **Firefox Developer Tools** | 替代，部分场景更好 |
+| **F12 开发者工具** | Edge/IE |
+
+### 2.2 静态分析
+
+| 工具 | 用途 |
+|------|------|
+| **JS Beautifier / Prettier** | 代码格式化 |
+| **de4js** | 在线 JavaScript 脱壳 |
+| **JSNice** | 变量名恢复 |
+| **AST Explorer** | 语法树分析 |
+| **Babel / esprima** | 解析和转换 JS |
+
+### 2.3 动态分析
+
+| 工具 | 用途 |
+|------|------|
+| **Frida** | Hook JS 函数，监控调用 |
+| **Puppeteer / Playwright** | 自动化浏览器操作 |
+| **Selenium** | 老牌自动化框架 |
+| **Burp Suite / Fiddler** | 抓包分析 HTTP(S) |
+| **mitmproxy** | 命令行抓包 + 脚本 |
+
+### 2.4 WASM 专用
+
+| 工具 | 用途 |
+|------|------|
+| **wasm-objdump** | 反汇编 |
+| **wasm2wat** | 二进制 → 文本 |
+| **Binaryen** | WASM 工具链 |
+| **WABT** | WebAssembly Binary Toolkit |
+| **wasm-interpreter** | 解释执行 |
+
+---
+
+## 3. 标准分析流程（Web App）
+
+### Phase 0: 页面分析（15min）
+
+**目标**: 理解页面结构、加载资源、关键脚本
+
+1. **打开页面** → Chrome DevTools
+2. **Network 标签**: 观察所有请求
+   - XHR/Fetch 请求
+   - WebSocket
+   - 静态资源 (JS, CSS, WASM)
+3. **Sources 标签**: 查看加载的脚本
+   - 识别主逻辑文件（常被混淆）
+   - 查看 sourcemap（如果有）
+4. **Console 标签**: 查看报错、调试信息
+5. **Elements 标签**: 查看 DOM 结构
+
+**输出**:
+- 关键 JS 文件名
+- API 端点
+- Token 参数位置
+- 加密函数调用点
+
+---
+
+### Phase 1: 静态脱壳（2-4h）
+
+#### 1.1 代码格式化
+
+```javascript
+// 原始混淆代码 (样本3类似)
+eval(function(p,a,c,k,e,d){...});  // 大量 eval
+```
+
+**工具**: de4js (https://linuxtcp.github.io/de4js/)
+
+步骤:
+1. 复制混淆代码到 de4js
+2. 选择混淆类型: `packer`, `obfuscator.io`, `javascript-obfuscator`
+3. 点击 "Unpack" → 得到格式化代码
+
+#### 1.2 变量名恢复
+
+```bash
+# 使用 JSNice
+http://www.jsnice.org/
+# 粘贴代码 → 推断类型和变量名
+
+# 或使用 Babel 自定义重命名
+```
+
+#### 1.3 AST 分析（复杂混淆）
+
+```javascript
+// 使用 esprima 解析
+const esprima = require('esprima');
+const ast = esprima.parseScript(code);
+
+// 遍历 AST，提取:
+// - 函数声明
+// - 变量赋值
+// - 调用表达式
+```
+
+---
+
+### Phase 2: 动态分析（2-6h）
+
+#### 2.1 Hook 关键函数
+
+**Frida 注入**（如果页面有反调试）:
+
+```javascript
+// hook.js
+// 禁用调试器检测
+Object.defineProperty(console, 'log', {
+  get: function() { return function() {}; }
+});
+
+// Hook 加密函数
+function hook_crypto() {
+    var original_func = window.myCryptoFunction;
+    window.myCryptoFunction = function(input) {
+        console.log('[+] myCryptoFunction input:', input);
+        var result = original_func.call(this, input);
+        console.log('[+] myCryptoFunction output:', result);
+        return result;
+    };
+}
+
+// 延迟执行确保加载
+setTimeout(hook_crypto, 2000);
+```
+
+**注入方法**:
+```bash
+# 1. Chrome 启动时加载
+chrome --load-extension=/path/to/frida-extension
+
+# 2. 或使用 Bookmarklet
+javascript:(function(){...})()
+```
+
+#### 2.2 监控网络请求
+
+**Burp Suite**:
+```
+1. 设置代理 127.0.0.1:8080
+2. 安装 CA 证书
+3. 开启拦截
+4. 操作页面，观察 API 请求
+5. 重放、修改参数
+```
+
+**mitmproxy 脚本**:
+```python
+# capture.py
+def request(flow):
+    print(f"[+] {flow.request.method} {flow.request.url}")
+    if flow.request.content:
+        print(f"    Body: {flow.request.content.decode()}")
+
+def response(flow):
+    print(f"[+] Response: {flow.response.status_code}")
+    if flow.response.content:
+        print(f"    Body: {flow.response.content[:200]}")
+```
+
+运行:
+```bash
+mitmproxy -s capture.py
+```
+
+---
+
+### Phase 3: 算法还原（样本3场景，4-8h）
+
+**典型: 验证码签名算法**
+
+1. **定位算法入口**
+   - Network 面板看请求参数
+   - 搜索 JS 中生成该参数的函数
+
+2. **建立测试向量**
+   ```
+   input:  {k=123, t=456}
+   output: "abc123def" (signature)
+   ```
+   收集 10+ 组 (input → output)
+
+3. **动态 trace 关键路径**
+
+   **Chrome DevTools 单步**:
+   ```
+   Sources → 找到函数 → 行号设断点 → F10 单步
+   - 观察变量变化
+   - 记录关键运算
+   ```
+
+   **或使用 Frida Stalker**:
+   ```javascript
+   Stalker.follow(process.getCurrentThreadId(), {
+       events: {call: true, ret: true, exec: true, block: false, compile: false},
+       onReceive: function (events) {
+           var iterator = new Stalker.EventIterator(events);
+           while (iterator.next()) {
+               if (iterator.event.type === 'call') {
+                   console.log('call: ' + iterator.event.target);
+               }
+           }
+       }
+   });
+   ```
+
+4. **提取数学运算**
+   - 加减乘除
+   - 移位、位运算
+   - 查表（S-box, P-box）
+   - 模运算
+   - 大数运算（可能 RSA）
+
+5. **Python 实现验证**
+
+   ```python
+   def sign(params):
+       # 根据 trace 结果实现
+       k = params['k']
+       t = params['t']
+       s = (k * t) % 1000000007
+       return f"sign={s}"
+   
+   # 对照测试向量
+   for inp, out in test_cases:
+       assert sign(inp) == out
+   ```
+
+---
+
+### Phase 4: WASM 逆向（如果需要）
+
+**识别**:
+- Network 面板看到 .wasm 文件
+- 或 `<script type="module">` 加载 WebAssembly
+
+**反汇编**:
+```bash
+wasm2wat module.wasm -o module.wat
+# 文本格式，可读
+
+wasm-objdump -d module.wasm > disasm.txt
+# 反汇编
+```
+
+**分析**:
+```
+(module
+  (func $sign (param i32 i32) (result i32)
+    local.get 0
+    local.get 1
+    i32.mul
+    i32.const 1000000007
+    i32.rem
+    return
+  )
+)
+```
+
+**动态 trace**:
+- Chrome DevTools → Sources → WebAssembly
+- 可设置断点，查看栈
+
+---
+
+## 4. 决策树（Web 逆向）
+
+```
+开始
+├─ Q1: 目标类型？
+│   ├─ 验证码算法 → Phase 3
+│   ├─ 前端加密 → Phase 3
+│   ├─ 协议分析 → Phase 2 + 3
+│   └─ WASM 混淆 → Phase 4
+│
+├─ Q2: JS 是否混淆？
+│   ├─ 是 → Phase 1（脱壳）
+│   │   ├─ eval 包装 → de4js
+│   │   ├─ obfuscator.io → de4js
+│   │   └─ 自定义混淆 → AST 分析
+│   └─ 否 → 直接阅读
+│
+├─ Q3: 有反调试吗？
+│   ├─ debugger 语句 → hook console 禁用
+│   ├─ 时间检测 → override Date.now
+│   ├─ 域锁定 → 修改 document.domain
+│   └─ 无 → 跳过
+│
+├─ Q4: 需要动态 trace 吗？
+│   ├─ 是 → DevTools 单步 或 Frida Stalker
+│   └─ 否 → 静态分析足够
+│
+└─ Q5: 算法复杂度？
+    ├─ 简单（加减乘除） → 手动实现
+    ├─ 中等（位运算、查表） → trace 辅助
+    └─ 复杂（大数、RSA） → 可能需要符号执行
+```
+
+---
+
+## 5. Web 特定挑战
+
+### 挑战 1: 动态加载
+
+**问题**: JS 代码动态加载（document.write, AJAX）
+
+**解决**:
+- 开启 Network 面板的 "Preserve log"
+- 或使用 Puppeteer 拦截所有请求
+- Hook `XMLHttpRequest.open`, `fetch`
+
+```javascript
+// Frida 监控所有网络请求
+var XMLHttpRequest = Java.use('org.chromium.net.impl.ChromiumUrlRequest');
+XMLHttpRequest.loadUrl.implementation = function (url, headers) {
+    console.log('[+] Request: ' + url);
+    return this.loadUrl(url, headers);
+};
+```
+
+---
+
+### 挑战 2: WebAssembly 调试
+
+**问题**: WASM 二进制难以阅读
+
+**解决**:
+- 使用 wasm2wat 转换为文本
+- 配合 sourcemap（如果有）
+- Chrome DevTools 支持 WASM 断点
+
+---
+
+### 挑战 3: 反调试绕过
+
+**常见手法**:
+```javascript
+// 1. debugger 语句
+if (window.console && console.log) debugger;
+
+// 2. 时间检测
+setInterval(function() {
+    if (Date.now() - start > 1000) debugger;
+}, 100);
+
+// 3. 开发者工具检测
+var threshold = 1600000000;
+Object.defineProperty(console, 'timeStamp', {
+    get: function() { return threshold + 1; }
+});
+```
+
+**绕过**:
+```javascript
+// 1. override debugger
+Object.defineProperty(console, 'debugger', {
+    value: function() {}
+});
+
+// 2. override Date.now
+Date.now = function() { return 1234567890; };
+
+// 3. 禁用开发者工具检测
+Object.defineProperty(HTMLDocument.prototype, 'outerHTML', {
+  get: function() { return ''; }
+});
+```
+
+---
+
+### 挑战 4: 混淆多层嵌套
+
+**例子**:
+```javascript
+eval(function(p,a,c,k,e,d){...}());
+```
+
+**解包策略**:
+1. 使用 de4js 自动解包
+2. 手动执行 `eval` 得到第二层
+3. 重复直到清晰
+
+---
+
+## 6. 质量检查清单
+
+### ✅ 静态分析
+- [ ] 所有混淆已解除
+- [ ] 变量名已恢复语义
+- [ ] 关键函数已标注
+- [ ] 算法逻辑可读
+
+### ✅ 动态验证
+- [ ] 关键函数已 hook，输入输出已记录
+- [ ] 测试向量（5+组）已收集
+- [ ] 算法实现已通过测试向量验证
+
+### ✅ 文档完整
+- [ ] 算法描述清晰
+- [ ] 测试向量附在文档
+- [ ] 完整 Python/JavaScript 实现
+- [ ] 使用示例
+
+---
+
+## 7. 时间估计（Web）
+
+| 场景 | 时间 | 样本参考 |
+|------|------|----------|
+| 轻混淆算法还原 | 2-4h | 样本3 |
+| 重度混淆脱壳 | 4-8h | 扩展 |
+| WASM 逆向 | 6-12h | 扩展 |
+| 完整协议分析 | 8-16h | 扩展 |
+
+---
+
+## 8. 参考样本
+
+| 样本ID | 标题 | 场景 | 工具链 |
+|--------|------|------|--------|
+| 003 | 极验3逆向 | 验证码算法还原 | Chrome DevTools + 手动分析 |
+
+---
+
+## 9. 下一步
+
+- ✅ 本方法论基于 1 个 Web 样本（质量良好）
+- 🔄 需要补充 19+ 个 Web 逆向样本
+- 🔄 重点补充:
+  - WASM 分析
+  - 复杂混淆（VM 解释器）
+  - 自动化脱壳
+  - 协议逆向
+- 📊 目标: 20-30 个 Web 逆向分析样本
+
+---
+
+**文档版本**: 1.0
+**最后更新**: 2025-03-15
+**适用平台**: Web 应用（JavaScript/WASM）

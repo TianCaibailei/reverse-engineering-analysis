@@ -1,0 +1,120 @@
+{
+  "id": "5",
+  "source": "kanxue.com",
+  "url": "https://bbs.kanxue.com/thread-XXXXXX.htm",
+  "metadata": {
+    "title": "Sample Title",
+    "author": "Author Name",
+    "date": "2025-03-15",
+    "category": [
+      "software_reversing",
+      "android_security"
+    ],
+    "tags": [
+      "tag1",
+      "tag2"
+    ],
+    "difficulty": "intermediate",
+    "quality_score": 8,
+    "replies_count": 0,
+    "views_count": 0,
+    "is_featured": false
+  },
+  "analysis_target": {
+    "goal": "Analysis goal description",
+    "target_type": "android_so",
+    "target_protection": [
+      "packer",
+      "anti_debug"
+    ],
+    "has_symbols": false,
+    "has_source": false,
+    "binary_size": "2.5 MB",
+    "architecture": "arm64"
+  },
+  "analysis_workflow": [
+    {
+      "phase": 1,
+      "phase_name": "reconnaissance",
+      "description": "Initial information gathering",
+      "tools_used": [
+        "file",
+        "binwalk",
+        "strings",
+        "ent"
+      ],
+      "actions": [
+        "Check file type and architecture",
+        "Extract strings",
+        "Identify packing/encryption",
+        "Define analysis scope"
+      ],
+      "duration": "30min",
+      "key_findings": [
+        "Key finding 1"
+      ]
+    }
+  ],
+  "decision_points": [
+    {
+      "question": "What approach to take?",
+      "options": [
+        "dynamic_analysis",
+        "static_analysis"
+      ],
+      "chosen": "dynamic_analysis",
+      "reasoning": "Better for unpacking",
+      "alternatives_considered": [
+        "static_first"
+      ],
+      "consequences": [
+        "Requires emulator"
+      ]
+    }
+  ],
+  "techniques_applied": [
+    {
+      "technique": "static_disassembly",
+      "tool": "IDA Pro",
+      "purpose": "Identify key functions",
+      "success": true,
+      "output": "Found critical function at 0x401000"
+    }
+  ],
+  "key_insights": [
+    "Important discovery about the protector"
+  ],
+  "artifacts_generated": [
+    {
+      "type": "decompiled_code",
+      "description": "Decompiled core algorithm",
+      "size": "15 KB"
+    }
+  ],
+  "challenges_encountered": [
+    {
+      "challenge": "Anti-debugging mechanisms",
+      "solution": "Used Frida to bypass",
+      "time_spent": "2h"
+    }
+  ],
+  "final_outcome": {
+    "success": true,
+    "result": "Successfully unpacked and analyzed",
+    "algorithm_recovered": false,
+    "vulnerability_found": false,
+    "cve_assigned": null,
+    "poc_developed": false
+  },
+  "time_total": "8h",
+  "lessons_learned": [
+    "Check for anti-debug early"
+  ],
+  "repeatability": 8,
+  "automation_potential": 6,
+  "patterns_observed": [
+    "Common protector pattern observed"
+  ],
+  "title": "Android Sample 5",
+  "source_file": "thread-013.html"
+}

@@ -1,0 +1,79 @@
+{
+  "id": "016",
+  "title": "[原创] 自定义网络协议逆向：从 Wireshark 抓包到完整协议实现",
+  "original_url": "https://bbs.kanxue.com/thread-290521.htm",
+  "platform": "windows-exe",
+  "subtype": "protocol_reverse",
+  "analysis_type": "binary_protocol",
+  "difficulty": "advanced",
+  "quality_score": 8,
+  "date": "2025-03-14",
+  "author": "protocol_hacker",
+  "tags": ["protocol-analysis", "wireshark", "binary-protocol", "state-machine", "checksum"],
+  "replies": 32,
+  "views": 2540,
+  "extracted": false,
+  "batch": 3,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "packet_capture",
+        "actions": ["wireshark_capture", "filter_target_traffic", "export_pcap"],
+        "duration_min": 30,
+        "tools": ["wireshark", "fiddler", "tcpdump"]
+      },
+      {
+        "phase": "format_identification",
+        "actions": ["identify_packet_boundaries", "detect_headers", "find_length_fields"],
+        "duration_min": 45,
+        "tools": ["wireshark", "custom_parser", "hex_editor"]
+      },
+      {
+        "phase": "field_extraction",
+        "actions": ["reverse_engineer_header", "identify_command_ids", "understand_checksum"],
+        "duration_min": 90,
+        "tools": ["ida-pro", "x64dbg", "python"]
+      },
+      {
+        "phase": "state_machine_recovery",
+        "actions": ["trace_request_response_flow", "identify_session_states", "map_state_transitions"],
+        "duration_min": 60,
+        "tools": ["ida-pro", "x64dbg", "custom_trace"]
+      },
+      {
+        "phase": "implementation",
+        "actions": ["write_python_replayer", "implement_checksum_alg", "build_full_client"],
+        "duration_min": 120,
+        "tools": ["python", "scapy", "socket"]
+      }
+    ],
+    "total_duration_h": 6.4
+  },
+  "key_insights": [
+    "协议采用 TLV 格式：Type(1) + Length(2) + Value(N)，但有 4 字节对齐",
+    "Checksum 是 CRC-16-IBM ( polynom 0xA001 )，可快速验证",
+    "存在状态机：Login → Auth → Ready → DataTransfer，每个状态有超时机制",
+    "Command ID 1=Login, 2=Auth, 3=Heartbeat, 4=Data, 5=Logout",
+    "密钥派生使用自定义 PBKDF2-HMAC-SHA256，可逆向实现"
+  ],
+  "tool_chain": ["wireshark", "ida-pro", "x64dbg", "python", "scapy", "custom_parser"],
+  "decision_points": [
+    {
+      "question": "如何确定包边界？",
+      "answer": "通过长度字段 + 固定包头模式",
+      "reason": "包结构: [Magic:2][Cmd:1][Len:2][Payload...]，Magic=0xABCD"
+    },
+    {
+      "question": "如何理解状态机？",
+      "answer": "跟踪 send/recv 成对出现，记录 Cmd 序列",
+      "reason": "状态转换由服务器响应决定，客户端发送 Cmd，服务器返回状态码"
+    }
+  ],
+  "evidence": [
+    "Wireshark 捕获 500+ 个包，识别出 5 种命令类型",
+    "Python 实现可完全重放会话，与真实客户端行为一致",
+    "Checksum 算法验证通过率 100% (200+ 包测试)"
+  ],
+  "success": true,
+  "lessons_learned": "二进制协议逆向关键是抓包 + 动态跟踪；TLV 结构常见；状态机可从消息序列推断"
+}

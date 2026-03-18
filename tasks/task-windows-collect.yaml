@@ -1,0 +1,73 @@
+# Windows PE 逆向样本收集任务
+# 目标: 收集30个高质量Windows逆向分析报告
+
+task:
+  platform: "windows-exe"
+  target_count: 30
+  current_count: 3
+  needed: 27
+
+search:
+  base_url: "https://bbs.kanxue.com"
+  keywords:
+    - "逆向分析"
+    - "x64dbg"
+    - "IDA Pro"
+    - "VMP脱壳"
+    - "OLLVM"
+    - "结构体恢复"
+    - "漏洞挖掘"
+    - "PE文件"
+    - "Windows调试"
+  filters:
+    min_replies: 30
+    include_featured: true
+    exclude_low_quality: true
+
+collection:
+  method: "manual_search"
+  # 建议: 在浏览器中搜索，记录高质量帖子链接
+  # 或使用爬虫（需处理验证码）
+  
+output:
+  samples_dir: "platforms/windows-exe/samples"
+  raw_dir: "raw/windows-exe"
+  metadata_template: "extraction/template.json"
+
+priority_tools:
+  - "IDA Pro"
+  - "x64dbg"
+  - "WinDbg"
+  - "OllyDbg"
+  - "VMP"
+  - "OLLVM"
+
+expected_subtypes:
+  - "algorithm_recovery"
+  - "structure_recovery"
+  - "vmp_unpacking"
+  - "ollvm_analysis"
+  - "vulnerability_hunting"
+  - "system_debugging"
+
+quality_target:
+  avg_score: ">=8.5"
+  min_score: 7
+  max_low_quality: 3
+
+notes: |
+  Windows平台样本已积累3个高质量（001,004,005），平均质量9.7
+  需补充27个，重点关注：
+  1. VMP脱壳实战（5-8个）
+  2. OLLVM混淆分析（4-6个）
+  3. 结构体恢复案例（3-5个）
+  4. 漏洞挖掘实战（5-8个）
+  5. 系统调试/兼容性问题（3-5个）
+  
+  每个样本需提取：分析流程、决策点、工具链、时间估计
+
+---
+
+任务ID: task-windows-collect-01
+创建时间: 2025-03-15
+预计完成: 2-3小时

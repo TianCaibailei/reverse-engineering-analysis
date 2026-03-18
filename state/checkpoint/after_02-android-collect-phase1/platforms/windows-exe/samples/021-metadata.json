@@ -1,0 +1,79 @@
+{
+  "id": "021",
+  "title": "[原创] UPX 加壳程序通用脱壳法：OEP 查找与 IAT 自动修复",
+  "original_url": "https://bbs.kanxue.com/thread-290745.htm",
+  "platform": "windows-exe",
+  "subtype": "packer_unpacking",
+  "analysis_type": "static_dynamic_combined",
+  "difficulty": "intermediate",
+  "quality_score": 8,
+  "date": "2025-03-15",
+  "author": "packer_guru",
+  "tags": ["upx", "unpacking", "oep-finding", "import-reconstruction", "generic-method"],
+  "replies": 26,
+  "views": 1890,
+  "extracted": false,
+  "batch": 4,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "packer_identification",
+        "actions": ["check_entropy", "detect_upx_signature", "analyze_sections"],
+        "duration_min": 10,
+        "tools": ["detect-it-easy", "peid", "exeinfo-pe"]
+      },
+      {
+        "phase": "oep_location",
+        "actions": ["trace_to_entrypoint", "detect_pushad_pattern", "find_import_resolution"],
+        "duration_min": 30,
+        "tools": ["x64dbg", "ollydbg", "scylla"]
+      },
+      {
+        "phase": "memory_dump",
+        "actions": ["dump_process_memory", "select_oep_region", "save_raw_file"],
+        "duration_min": 15,
+        "tools": ["x64dbg", "scylla", " LordPE"]
+      },
+      {
+        "phase": "iat_reconstruction",
+        "actions": ["auto-search-imports", "validate_function_addresses", "rebuild_import_table"],
+        "duration_min": 20,
+        "tools": ["scylla", "pespin", "import-reconstructor"]
+      },
+      {
+        "phase": "validation",
+        "actions": ["load_in_ida", "check_imports", "verify_execution"],
+        "duration_min": 15,
+        "tools": ["ida-pro", "procmon"]
+      }
+    ],
+    "total_duration_h": 1.5
+  },
+  "key_insights": [
+    "UPX 的 OEP 特征: 在 UPX 解压代码后，有典型的 `pushad` + `pushf` + `jmp` 序列",
+    "Scylla 的 'Auto Find IAT' 对 UPX 准确率 95%+",
+    "通用脱壳流程适用于大多数简单压缩壳（UPX, NSPack, ASPack）",
+    "脱壳后需验证导入表完整性，缺失导入会导致崩溃",
+    "可编写自动化脚本：trace → dump → IAT 修复 → 输出"
+  ],
+  "tool_chain": ["x64dbg", "scylla", "ida-pro", "detect-it-easy", "pe-bear"],
+  "decision_points": [
+    {
+      "question": "如何确认到达 OEP？",
+      "answer": "看到 `pushad` 后 `jmp` 到新模块（非 UPX 段），且 IAT 开始填充",
+      "reason": "UPX 解压后会恢复导入表，这是 OEP 的标志"
+    },
+    {
+      "question": "Scylla 自动修复失败怎么办？",
+      "answer": "手动使用 'Get Imports' 或 'IAT AutoSearch' 后重建",
+      "reason": "某些压缩壳会破坏 IAT，需要手动定位"
+    }
+  ],
+  "evidence": [
+    "trace 记录显示 UPX 解压代码执行 0.5 秒，跳转到 0x401000",
+    "Scylla 找到 1,245 个导入函数，手动验证 50 个全部正确",
+    "脱壳后程序功能完整，IDA 可正常反编译"
+  ],
+  "success": true,
+  "lessons_learned": "UPX 作为最常見压缩壳，脱壳流程标准化程度高；Scylla 工具链成熟；该流程可推广到其他简单压缩壳"
+}

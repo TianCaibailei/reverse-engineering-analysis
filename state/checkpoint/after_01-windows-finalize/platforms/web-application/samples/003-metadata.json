@@ -1,0 +1,17 @@
+{
+  "id": "003",
+  "title": "[原创]极验3逆向分析",
+  "original_url": "https://bbs.kanxue.com/thread-290281.htm",
+  "platform": "web-application",
+  "subtype": "captcha_reverse",
+  "analysis_type": "algorithm_recovery",
+  "difficulty": "intermediate",
+  "quality_score": 9,
+  "date": "2026-03-07",
+  "author": "mb_jmknmhxc",
+  "tags": ["geetest", "captcha", "slide", "trajectory", "encryption"],
+  "replies": 2,
+  "views": 998,
+  "extracted": true,
+  "batch": 1
+}

@@ -1,0 +1,17 @@
+{
+  "id": "001",
+  "title": "ARM64 动态指令 trace 离线向后切片分析器 —— trace-slice",
+  "original_url": "https://bbs.kanxue.com/thread-290217.htm",
+  "platform": "windows-exe",
+  "subtype": "tool_development",
+  "analysis_type": "dynamic_analysis",
+  "difficulty": "expert",
+  "quality_score": 10,
+  "date": "2026-03-08",
+  "author": "j01y",
+  "tags": ["trace-slice", "backward-slicing", "ARM64", "unidbg", "deobfuscation"],
+  "replies": 39,
+  "views": 2033,
+  "extracted": true,
+  "batch": 1
+}

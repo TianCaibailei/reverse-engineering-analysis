@@ -1,0 +1,72 @@
+{
+  "id": "012",
+  "title": "[原创] Frida 高级技巧：多进程追踪与 So 自动 Dump",
+  "original_url": "https://bbs.kanxue.com/thread-290415.htm",
+  "platform": "android-app",
+  "subtype": "frida_automation",
+  "analysis_type": "dynamic_hooking",
+  "difficulty": "advanced",
+  "quality_score": 8,
+  "date": "2025-03-11",
+  "author": "frida_master",
+  "tags": ["frida", "multi-process", "auto-dump", "native-hooking", "so-loading"],
+  "replies": 31,
+  "views": 2390,
+  "extracted": false,
+  "batch": 2,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "process_monitoring",
+        "actions": ["enumerate_processes", "attach_on_spawn", "track_child_processes"],
+        "duration_min": 30,
+        "tools": ["frida", "android-api"]
+      },
+      {
+        "phase": "library_tracking",
+        "actions": ["intercept_loadlibrary", "detect_so_decryption", "identify_original_lib"],
+        "duration_min": 45,
+        "tools": ["frida", "module_listener"]
+      },
+      {
+        "phase": "memory_dump",
+        "actions": ["read_memory_range", "dump_to_file", "verify_elf_header"],
+        "duration_min": 60,
+        "tools": ["frida", "Memory.readByteArray", "fs"]
+      },
+      {
+        "phase": "reconstruction",
+        "actions": ["rebuild_elf_header", "fix_dynamic_section", "rebuild_got"],
+        "duration_min": 90,
+        "tools": ["python", "elftools", "lief"]
+      }
+    ],
+    "total_duration_h": 4.0
+  },
+  "key_insights": [
+    "多进程应用（如游戏）会 fork/spawn 子进程，需要监听 spawn 事件自动附加",
+    "加固 So 在内存解密后，可通过 dlopen 调用检测，此时 Dump 最完整",
+    "内存 Dump 的 So 缺少文件头，需要重建 ELF header 和 section headers",
+    "使用 lief 库可以自动化修复 Dump 后的 So，使其可被 IDA 正确加载"
+  ],
+  "tool_chain": ["frida", "python", "lief", "elftools", "android-adb"],
+  "decision_points": [
+    {
+      "question": "何时 Dump So？",
+      "answer": "在 dlopen 返回后，模块加载完成时",
+      "reason": "此时 So 已完全解密并映射到内存，包含所有节区"
+    },
+    {
+      "question": "如何处理自解密 So？",
+      "answer": "监控内存权限变化（r-x），识别新映射的可执行区域",
+      "reason": "解密后的 So 可能不是通过 dlopen 加载，而是自解密后VirtualAlloc"
+    }
+  ],
+  "evidence": [
+    "脚本自动检测到 3 个子进程，分别 Dump 了 libgame.so, libil2cpp.so",
+    "使用 lief 修复后，IDA 可正确识别所有函数和字符串",
+    "成功还原被腾讯加固加密的 libil2cpp.so"
+  ],
+  "success": true,
+  "lessons_learned": "Frida 的多进程监听 + 模块加载事件 + 自动 Dump + lief 修复，形成完整自动化脱壳流水线"
+}

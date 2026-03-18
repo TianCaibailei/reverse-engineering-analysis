@@ -1,0 +1,72 @@
+# Android 逆向样本收集任务
+# 目标: 收集25个高质量Android逆向分析报告
+
+task:
+  platform: "android-app"
+  target_count: 25
+  current_count: 2
+  needed: 23
+
+search:
+  base_url: "https://bbs.kanxue.com"
+  keywords:
+    - "Android逆向"
+    - "Frida"
+    - "unidbg"
+    - "脱壳"
+    - "加固"
+    - "so逆向"
+    - "JNI"
+    - "APK分析"
+    - "il2cpp"
+    - "libtprt"
+  filters:
+    min_replies: 20
+    include_featured: true
+
+collection:
+  method: "manual_search"
+  # 看雪Android板块: https://bbs.kanxue.com/forum-246-1.htm
+  
+output:
+  samples_dir: "platforms/android-app/samples"
+  raw_dir: "raw/android-app"
+  metadata_template: "extraction/template.json"
+
+priority_tools:
+  - "Frida"
+  - "unidbg"
+  - "jadx"
+  - "apktool"
+  - "IDA Pro"
+  - "Ghidra"
+
+expected_subtypes:
+  - "protector_unpacking"
+  - "algorithm_recovery"
+  - "jni_analysis"
+  - "frida_scripting"
+  - "environment_simulation"
+  - "anti_tampering"
+
+quality_target:
+  avg_score: ">=8.0"
+  min_score: 6
+  max_low_quality: 5
+
+notes: |
+  Android样本已积累2个（002,006），平均质量8.5
+  需补充23个，重点关注：
+  1. 各种加固脱壳（腾讯、网易、360、梆梆）各2-3个
+  2. Frida高级Hook技巧（5-8个）
+  3. unidbg环境补全实战（3-5个）
+  4. JNI层深度分析（3-5个）
+  5. 反调试/反篡改绕过（3-5个）
+  
+  特别关注：不同加固类型、不同Android版本、不同保护强度
+
+---
+
+任务ID: task-android-collect-01
+创建时间: 2025-03-15
+预计完成: 2-3小时

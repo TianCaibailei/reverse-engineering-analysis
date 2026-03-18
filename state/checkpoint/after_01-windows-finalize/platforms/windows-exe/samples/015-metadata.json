@@ -1,0 +1,74 @@
+{
+  "id": "015",
+  "title": "[原创] RSA 非对称加密逆向：从 BigNum 运算到私钥提取",
+  "original_url": "https://bbs.kanxue.com/thread-290489.htm",
+  "platform": "windows-exe",
+  "subtype": "cryptography_analysis",
+  "analysis_type": "asymmetric_crypto",
+  "difficulty": "expert",
+  "quality_score": 9,
+  "date": "2025-03-14",
+  "author": "crypto_reverser",
+  "tags": ["rsa", "bignum", "private-key-extraction", "cryptographic", "crypto-pro"],
+  "replies": 38,
+  "views": 2950,
+  "extracted": false,
+  "batch": 3,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "crypto_api_detection",
+        "actions": ["search_for_crypto_providers", "identify_rsa_functions", "locate_key_operations"],
+        "duration_min": 20,
+        "tools": ["ida-pro", "strings", "import_analyzer"]
+      },
+      {
+        "phase": "key_generation_trace",
+        "actions": ["set_breakpoint_on_keygen", "trace_modular_exponentiation", "capture_primes"],
+        "duration_min": 90,
+        "tools": ["x64dbg", "trace-slice", "custom_script"]
+      },
+      {
+        "phase": "bignum_analysis",
+        "actions": ["identify_bignum_structures", "trace_multiplication", "understand_reduction"],
+        "duration_min": 120,
+        "tools": ["ida-pro", "python", "gmpy2"]
+      },
+      {
+        "phase": "private_key_reconstruction",
+        "actions": ["extract_p_and_q", "compute_d", "rebuild_private_key"],
+        "duration_min": 60,
+        "tools": ["python", "cryptography-library"]
+      }
+    ],
+    "total_duration_h": 5.5
+  },
+  "key_insights": [
+    "CryptoPro 实现的 RSA 使用自定义 BigNum 库，不是 OpenSSL",
+    "p 和 q 素数在内存中以大整数数组存储，每个元素 32 位（x64）或 64 位（ARM）",
+    "Montgomery reduction 是关键操作，可以通过 trace-slice 追踪模乘结果",
+    "私钥 d = e^-1 mod φ(n)，但程序直接存储 d，可从内存直接提取",
+    "如果无法 trace keygen，可以从 encryption/decryption 操作逆向推导"
+  ],
+  "tool_chain": ["ida-pro", "x64dbg", "trace-slice", "python", "gmpy2", "cryptography"],
+  "decision_points": [
+    {
+      "question": "应该 trace key generation 还是 decryption？",
+      "answer": "优先 trace key generation",
+      "reason": "可直接获得 p,q,d；decryption 只能得到 d，且需要额外计算"
+    },
+    {
+      "question": "BigNum 结构如何解析？",
+      "answer": "通过 trace-slice 追踪乘法和取模操作，识别 limbs 数组",
+      "reason": "BigNum 通常是 { limb_count, limb_array[] } 结构"
+    }
+  ],
+  "evidence": [
+    "trace-slice 从模幂运算输出反向追踪，定位到 p 和 q 的存储地址",
+    "读取内存: p=0x7ff... (256 bytes), q=0x7ff... (256 bytes)",
+    "Python 计算 d = pow(e, -1, (p-1)*(q-1)) 成功",
+    "重建的 PKCS#1 私钥可成功解密程序加密的数据"
+  ],
+  "success": true,
+  "lessons_learned": "RSA 逆向核心是 BigNum 运算追踪；trace-slice 对大整数运算同样有效；私钥提取后可永久解密"
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "stage_id": "01-windows-finalize",
+    "completed_at": "2026-03-15T17:04:04.657162"
+  },
+  {
+    "stage_id": "01-windows-finalize",
+    "completed_at": "2026-03-17T12:55:17.396676"
+  },
+  {
+    "stage_id": "02-android-collect-phase1",
+    "completed_at": "2026-03-17T13:28:37.334444"
+  }
+]

@@ -1,0 +1,55 @@
+{
+  "project": "reverse-engineering-analysis",
+  "version": "1.0",
+  "description": "收集100份专业逆向分析报告，提取通用方法论，增强x64dbg Skill",
+  "created": "2025-03-15",
+  "status": "in_progress",
+  "total_samples_target": 100,
+  "samples_collected": 7,
+  "platforms": {
+    "windows-exe": {
+      "name": "Windows PE 可执行文件",
+      "samples": ["001", "004", "005"],
+      "sample_count": 3,
+      "status": "can_generate_methodology",
+      "methodology_file": "platforms/windows-exe/methodology.yaml",
+      "avg_quality": 9.7
+    },
+    "android-app": {
+      "name": "Android 应用",
+      "samples": ["002", "006"],
+      "sample_count": 2,
+      "status": "needs_more_samples",
+      "methodology_file": "platforms/android-app/methodology.yaml",
+      "avg_quality": 8.5
+    },
+    "web-application": {
+      "name": "Web 应用 (JavaScript/WASM)",
+      "samples": ["003"],
+      "sample_count": 1,
+      "status": "needs_more_samples",
+      "methodology_file": "platforms/web-application/methodology.yaml",
+      "avg_quality": 9.0
+    },
+    "cross-platform": {
+      "name": "跨平台通用方法",
+      "samples": ["007"],
+      "sample_count": 1,
+      "status": "can_generate_methodology",
+      "methodology_file": "platforms/cross-platform/methodology.yaml",
+      "avg_quality": 10.0
+    }
+  },
+  "batches": {
+    "batch-01": {
+      "samples": ["001", "002", "003", "004", "005", "006", "007"],
+      "count": 7,
+      "analysis_file": "batches/batch-01/analysis-summary-v2.md"
+    }
+  },
+  "next_actions": [
+    "继续收集各平台样本至20-30个",
+    "每5个样本生成一批分析报告",
+    "达到100样本后生成最终综合报告"
+  ]
+}

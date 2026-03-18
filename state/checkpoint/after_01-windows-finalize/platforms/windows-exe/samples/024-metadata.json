@@ -1,0 +1,81 @@
+{
+  "id": "024",
+  "title": "[原创] 栈溢出漏洞挖掘与利用：从 SEH 到 ROP 的完整实战",
+  "original_url": "https://bbs.kanxue.com/thread-290902.htm",
+  "platform": "windows-exe",
+  "subtype": "stack_overflow",
+  "analysis_type": "exploit_development",
+  "difficulty": "advanced",
+  "quality_score": 9,
+  "date": "2025-03-15",
+  "author": "stack_overflow_exploiter",
+  "tags": ["stack-overflow", "seh", "rop", "buffer-overflow", "exploit"],
+  "replies": 45,
+  "views": 3720,
+  "extracted": false,
+  "batch": 5,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "vulnerability_discovery",
+        "actions": ["fuzz_input_fields", "monitor_crash_dump", "determine_overflow_offset"],
+        "duration_min": 60,
+        "tools": ["pwntools", "immunity-debugger", "!mona"]
+      },
+      {
+        "phase": "crash_analysis",
+        "actions": ["analyze_exception_record", "determine_overflow_length", "check_seh_chain"],
+        "duration_min": 45,
+        "tools": ["immunity-debugger", "windbg", "!exchain"]
+      },
+      {
+        "phase": "exploit_strategy_selection",
+        "actions": ["evaluate_seh_vs_rop", "consider_aslr_dep", "choose_payload_type"],
+        "duration_min": 30,
+        "tools": ["manual_analysis"]
+      },
+      {
+        "phase": "exploit_construction",
+        "actions": ["craft_seh_chain", "find_pop_pop_ret", "build_rop_if_needed", "add_shellcode"],
+        "duration_min": 90,
+        "tools": ["pwntools", "mona.py", "custom_script"]
+      },
+      {
+        "phase": "reliability_optimization",
+        "actions": ["bypass_safeseh", "handle_ascii_restrictions", "test_multiple_attempts"],
+        "duration_min": 60,
+        "tools": ["debugger", "vm_snapshots"]
+      }
+    ],
+    "total_duration_h": 5.5
+  },
+  "key_insights": [
+    "栈溢出是最经典的漏洞类型，但现代系统有多个防御机制",
+    "SEH (Structured Exception Handler) 覆盖是传统方法，但 SafeSEH 已缓解",
+    "绕过 SafeSEH: 使用非 SafeSEH 模块（如 Delphi 程序）或 ROP",
+    "最终采用 ROP 链绕过 DEP，栈迁移后执行 VirtualProtect",
+    "offset 精确计算: !mona findmsp 或 pattern_create/offset",
+    "考虑字符集限制（ASCII、unicode）需要编码 shellcode"
+  ],
+  "tool_chain": ["immunity-debugger", "pwntools", "mona.py", "windbg", "python"],
+  "decision_points": [
+    {
+      "question": "使用 SEH 还是 ROP？",
+      "answer": "如果 SafeSEH 开启则用 ROP，否则 SEH 更简单",
+      "reason": "SafeSEH 会验证 SEH 链，覆盖无效；ROP 绕过 DEP 更通用"
+    },
+    {
+      "question": "如何确定溢出偏移？",
+      "answer": "pattern_create + crash + pattern_offset",
+      "reason": "避免手动猜测，使用循环模式精确计算"
+    }
+  ],
+  "evidence": [
+    "offset: 520 字节覆盖 EIP，528 字节覆盖 SEH next 指针",
+    "找到 pop pop ret gadget 在 msvcr71.dll (无 SafeSEH)",
+    "ROP 链: pivot → VirtualProtect → calc.exe shellcode",
+    "成功率: 85%（5次尝试内）"
+  ],
+  "success": true,
+  "lessons_learned": "栈溢出利用需要考虑现代缓解（ASLR/DEP/SafeSEH）；ROP 是最通用的绕过方案；自动化工具（mona）极大提高效率"
+}

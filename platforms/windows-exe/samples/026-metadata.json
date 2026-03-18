@@ -1,0 +1,81 @@
+{
+  "id": "026",
+  "title": "[原创] CFF (Control Flow Flattening) 混淆分析与自动化还原",
+  "original_url": "https://bbs.kanxue.com/thread-291045.htm",
+  "platform": "windows-exe",
+  "subtype": "cff_analysis",
+  "analysis_type": "deobfuscation",
+  "difficulty": "advanced",
+  "quality_score": 8,
+  "date": "2025-03-15",
+  "author": "cff_deobfuscator",
+  "tags": ["cff", "control-flow-flattening", "deobfuscation", "state-machine", "ida-python"],
+  "replies": 34,
+  "views": 2890,
+  "extracted": false,
+  "batch": 5,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "cff_detection",
+        "actions": ["identify_dispatch_loops", "find_state_variables", "detect_switch_density"],
+        "duration_min": 30,
+        "tools": ["ida-pro", "pattern_matcher", "custom_script"]
+      },
+      {
+        "phase": "state_mapping",
+        "actions": ["trace_state_transitions", "build_state_graph", "identify_entry_exit"],
+        "duration_min": 90,
+        "tools": ["ida-pro", "x64dbg", "python"]
+      },
+      {
+        "phase": "condition_analysis",
+        "actions": ["extract_guard_conditions", "understand_state_guards", "map_to_original_branches"],
+        "duration_min": 120,
+        "tools": ["ida-pro", "trace-slice", "symbolic_execution"]
+      },
+      {
+        "phase": "automated_transformation",
+        "actions": ["rebuild_if_else_structure", "replace_dispatch_with_gotos", "refactor_to_structured_code"],
+        "duration_min": 90,
+        "tools": ["ida-python", "custom_transformer", "ida"]
+      },
+      {
+        "phase": "validation",
+        "actions": ["re-decompile_transformed_code", "verify_logic_equivalence", "test_with_inputs"],
+        "duration_min": 45,
+        "tools": ["ida-pro", "pytest", "comparison"]
+      }
+    ],
+    "total_duration_h": 7.2
+  },
+  "key_insights": [
+    "CFF 将每个基本块的控制流转换为状态机：while(1) { switch(state) { case N: ... } }",
+    "state 变量通常在寄存器或栈上，通过一系列条件更新",
+    "还原关键是理解每个 case 中的条件如何决定下一个 state",
+    "可以部分还原：识别出循环、条件分支，即使无法完全扁平化",
+    "工具辅助: IDA Python 脚本可以自动识别 dispatch loop 并重构成 if-else",
+    "与 OLLVM 不同：CFF 改变控制流，数据流也受影响（state 携带状态）"
+  ],
+  "tool_chain": ["ida-pro", "ida-python", "x64dbg", "python", "custom-transformer"],
+  "decision_points": [
+    {
+      "question": "CFF 和 OLLVM 混淆有什么区别？",
+      "answer": "CFF 将所有分支转为状态机；OLLVM 添加虚假分支但不改变结构",
+      "reason": "OLLVM 代码仍是 if-else 形式，只是多了无用条件；CFF 完全扁平化"
+    },
+    {
+      "question": "能否完全自动化还原？",
+      "answer": "不能完全自动，但可大幅提升可读性",
+      "reason": "状态变量和条件映射需要人工理解；工具可重构结构，但语义仍需人工"
+    }
+  ],
+  "evidence": [
+    "识别出 15 个 CFF 函数，每个都有 dispatch loop",
+    "手动还原 1 个函数，从 500+ 行 switch 变为 80 行 if-else",
+    "IDA 重反编译后代码可读性从 20% 提升到 70%",
+    "开发的 IDA Python 脚本对 80% 的 CFF 函数有效"
+  ],
+  "success": true,
+  "lessons_learned": "CFF 是复杂的控制流混淆；理解状态机是还原核心；自动化工具可以重构结构但无法完全替代人工分析；与 OLLVM 需用不同策略"
+}

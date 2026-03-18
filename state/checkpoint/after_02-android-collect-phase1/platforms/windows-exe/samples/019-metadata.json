@@ -1,0 +1,80 @@
+{
+  "id": "019",
+  "title": "[原创] DLL 劫持与白文件利用：从加载顺序到代码执行",
+  "original_url": "https://bbs.kanxue.com/thread-290678.htm",
+  "platform": "windows-exe",
+  "subtype": "dll_hijacking",
+  "analysis_type": "privilege_escalation",
+  "difficulty": "advanced",
+  "quality_score": 8,
+  "date": "2025-03-15",
+  "author": "hijack_researcher",
+  "tags": ["dll-hijacking", "privilege-escalation", "dll-search-order", "safe-dll-search", "whitelist-bypass"],
+  "replies": 33,
+  "views": 2560,
+  "extracted": false,
+  "batch": 4,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "vulnerability_identification",
+        "actions": ["find_dll_loads_with_full_path", "analyze_search_order", "identify_writable_directories"],
+        "duration_min": 40,
+        "tools": ["ida-pro", "strings", "import_analyzer"]
+      },
+      {
+        "phase": "exploit_path_construction",
+        "actions": ["determine_application_identity", "check_safe_dll_search_mode", "craft_malicious_dll"],
+        "duration_min": 60,
+        "tools": ["ida-pro", "windbg", "process-monitor"]
+      },
+      {
+        "phase": "privilege_analysis",
+        "actions": ["understand_target_service", "check_service_permissions", "identify_auto_start_services"],
+        "duration_min": 45,
+        "tools": ["sc", "winobj", "sysinternals"]
+      },
+      {
+        "phase": "payload_development",
+        "actions": ["write_dllmain", "implement_reverse_shell", "add_persistence"],
+        "duration_min": 90,
+        "tools": ["visual-studio", "msfvenom", "c-meterpreter"]
+      },
+      {
+        "phase": "validation_and_cleanup",
+        "actions": ["test_exploit", "verify_shell", "document_mitigation"],
+        "duration_min": 30,
+        "tools": ["nc", "meterpreter", "process-hacker"]
+      }
+    ],
+    "total_duration_h": 4.8
+  },
+  "key_insights": [
+    "DLL 劫持本质: 程序加载 DLL 时搜索路径包含用户可写目录（如 C:\\Program Files\\App\\ 本身目录）",
+    "SafeDllSearchMode 默认开启，但应用使用 LoadLibraryEx(LOAD_WITH_ALTERED_SEARCH_PATH) 可绕过",
+    "白名单利用: 某些服务以 SYSTEM 权限加载的 DLL 缺少签名验证，可替换为同名恶意 DLL",
+    "高权限服务 + 可写目录 = 提权成功",
+    "修复方案: 使用 SetDllDirectory 限制搜索路径，或注册表限制"
+  ],
+  "tool_chain": ["ida-pro", "windbg", "sysinternals", "visual-studio", "msfvenom", "process-monitor"],
+  "decision_points": [
+    {
+      "question": "哪些 DLL 加载点是可利用的？",
+      "answer": "使用绝对路径之外的 LoadLibrary 调用，且路径可控",
+      "reason": "LoadLibraryA('mylib.dll') 会按搜索顺序查找，应用目录优先"
+    },
+    {
+      "question": "如何判断搜索顺序？",
+      "answer": "SafeDllSearchMode 影响: 应用目录 → 系统目录 → 当前目录 → PATH",
+      "reason": "了解顺序才能确定哪个目录可写且优先级高"
+    }
+  ],
+  "evidence": [
+    "找到 3 处 LoadLibrary 调用使用相对路径",
+    "应用目录 C:\\Program Files\\App\\ 对所有用户可写（Everyone:Modify）",
+    "编写恶意 DLL，成功以 SYSTEM 权限执行",
+    "提权后获取 meterpreter session"
+  ],
+  "success": true,
+  "lessons_learned": "DLL 劫持提权需要: 1) 可写目录在高优先级搜索路径; 2) 目标进程高权限; 3) 无签名/完整性检查; 常见于服务程序"
+}

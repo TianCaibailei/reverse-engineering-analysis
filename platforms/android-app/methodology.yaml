@@ -1,0 +1,567 @@
+# Android 应用逆向分析标准方法论
+
+**基于样本**: 002 (算法助手MCP), 006 (libtprt逆向)
+**样本数量**: 2个
+**平均质量**: 8.5/10
+**覆盖场景**: 算法还原、加固脱壳、环境模拟
+
+---
+
+## 1. 平台特性
+
+### 1.1 APK 结构
+
+```
+APK (ZIP):
+├── AndroidManifest.xml     # 清单文件（组件、权限）
+├── classes.dex            # Dalvik字节码（Java层）
+├── lib/                   # 原生库（so）
+│   ├── armeabi-v7a/
+│   ├── arm64-v8a/
+│   └── x86/
+├── assets/                # 资源文件
+├── res/                   # 布局、图片
+└── resources.arsc         # 资源索引
+```
+
+### 1.2 运行时环境
+
+- **ART/Dalvik**: Android 5.0+ 使用 ART (AOT/JIT)
+- **JNI**: Java 与 Native 的桥梁
+- **Binder**: IPC 机制（系统服务通信）
+- **沙箱**: 应用隔离，权限控制
+
+### 1.3 常见保护
+
+| 保护 | 检测方法 | 绕过/应对 |
+|------|---------|----------|
+| 代码混淆 | ProGuard/AndResGuard，类/方法名短（a,b,c） | 静态分析困难，需动态 trace |
+| 字符串加密 | 常量解密函数调用 | Hook 字符串相关 API |
+| 反调试 | Debugger.attached(), ptrace, getpid | Frida 绕过，或修改内存 |
+| Root 检测 | checkSu, getPackageManager | 隐藏 root，Magisk 模块 |
+| 防篡改 | 签名校验、APK hash | Hook 校验函数，返回 true |
+| 环境检测 | IMEI, 设备 ID, 模拟器特征 | 模拟器伪装，Hook 系统调用 |
+| 加固 | 腾讯、网易、360、梆梆等 | Dump 内存，脱壳 |
+
+---
+
+## 2. 标准工具链
+
+### 2.1 APK 处理
+
+| 工具 | 用途 |
+|------|------|
+| **apktool** | 反编译 APK（资源、smali） |
+| **dex2jar** | DEX → JAR |
+| **jadx / Bytecode Viewer** | 反编译 DEX 为 Java 源码 |
+| **enjarify** | Google 官方 DEX → Java |
+
+### 2.2 动态分析
+
+| 工具 | 用途 |
+|------|------|
+| **Frida** | 最强大的动态框架（Java/Native 层） |
+| **Objection** | Frida 封装，自动化分析 |
+| **Frida-Android-Trace** | 函数 trace |
+| **unidbg** | 模拟执行（样本2、6使用） |
+| **Android Studio** | 调试（需 root 或调试版 APK） |
+
+### 2.3 Native 层分析
+
+| 工具 | 用途 |
+|------|------|
+| **IDA Pro / Ghidra** | 分析 so 库 |
+| **Ghidra 的 ARM 模块** | 反汇编 ARM/ARM64 |
+| **radare2 / r2dec** | 命令行逆向 |
+| **unidbg** | 模拟 so + trace（推荐） |
+
+### 2.4 环境模拟
+
+| 工具 | 用途 |
+|------|------|
+| **unidbg** | 模拟 Android 环境（JNI、文件系统） |
+| **Genymotion** | Android 虚拟机 |
+| **Magisk / Frida** | root + 绕过检测 |
+| **JustTrustMe** | 禁用 SSL 证书检查 |
+
+---
+
+## 3. 标准分析流程（Android App）
+
+### Phase 0: APK 初步分析（20min）
+
+```bash
+# 1. 解包 APK
+unzip target.apk -d apk_unpacked
+
+# 2. 查看 AndroidManifest.xml（已解码）
+cat apk_unpacked/AndroidManifest.xml | grep -E "package|permission|activity"
+
+# 3. 检查加固迹象
+# 观察 lib/ 目录的 so 文件名
+ls apk_unpacked/lib/arm64-v8a/
+# 常见: libtprt.so, libshell.so, libjiagu.so, libnessus.so
+
+# 4. 字符串搜索（类名、加密相关）
+strings -a apk_unpacked/lib/arm64-v8a/*.so | grep -i "decrypt\|encrypt\|key"
+
+# 5. 快速 Java 层查看
+jadx -d src_jadx target.apk
+# 或使用 jadx-gui 图形界面
+```
+
+**决策**:
+- **有加固**: 进入 Phase 2（脱壳）
+- **无加固**: 直接 Phase 1（Java 层分析）
+- **纯 Native**: 直接 Phase 3（so 分析）
+
+---
+
+### Phase 1: Java 层分析（无加固，2-6h）
+
+#### 1.1 反编译与搜索
+
+```bash
+# 使用 jadx-gui 打开 target.apk
+# 搜索关键词:
+- 加密相关: "AES", "RSA", "DES", "MD5", "SHA"
+- 网络: "HttpURLConnection", "OkHttp", "Retrofit"
+- 数据: "SharedPreferences", "SQLiteDatabase"
+- 签名: "sign", "verify", "checksum"
+```
+
+#### 1.2 关键类识别
+
+**模式**:
+```
+package com.example.app.security;
+  ├── CryptoUtils.java      # 加密工具类
+  ├── SignHelper.java      # 签名校验
+  ├── NetworkSign.java     # 网络请求签名
+  └── DeviceInfo.java      # 设备指纹
+
+package com.example.app.protocol;
+  ├── Packet.java          # 协议封装
+  ├── TLV.java             # TLV格式
+  └── CipherEngine.java    # 核心加密引擎
+```
+
+#### 1.3 算法定位
+
+**方法**:
+```
+1. 搜索加密常量（如 AES S-box 表，但 DEX 中可能不直接暴露）
+2. 查看 mainActivity 调用链
+3. 找到加密函数调用点
+4. Frida hook 验证
+```
+
+**示例**: 极验3样本（样本3）中，JavaScript 算法在 WebView 中，需要注入 JS 或 hook WebView 方法。
+
+#### 1.4 Native 方法追踪
+
+如果 Java 调用 `native` 方法:
+```java
+public native byte[] encrypt(byte[] data);
+```
+
+**找到对应 so 函数**:
+```
+# 1. 搜索 so 的 JNI_OnLoad
+strings libnative.so | grep "Java_com_example"
+
+# 2. 格式: Java_pkg_Class_method
+# 例如: Java_com_example_app_Crypto_encrypt
+
+# 3. 交叉引用找到实现函数
+IDA: JNI_OnLoad → 注册表 → 函数指针 → 实现
+```
+
+---
+
+### Phase 2: 加固脱壳（4-12h）
+
+**识别加固类型**（样本6）:
+```bash
+# 常见 so 文件名特征
+libtprt.so    → 腾讯加固
+libshell.so   → 腾讯/爱加密
+libjiagu.so   → 360加固
+libnessus.so  → 网易易盾
+libseccon.so  → 网易
+libreface.so  → 微框架
+```
+
+#### 2.1 选择脱壳方法
+
+**方法 A: Frida Dump**（推荐，样本6使用）
+
+```javascript
+// dump.js
+Java.perform(function () {
+    var Process = Java.use('android.os.Process');
+    var NativeLibrary = Java.use('java.lang.Runtime');
+
+    var original_load = NativeLibrary.loadLibrary.implementation;
+    NativeLibrary.loadLibrary.implementation = function (libname) {
+        console.log('[+] loadLibrary: ' + libname);
+        var result = original_load.call(this, libname);
+        
+        // 所有库加载完成后，dump
+        if (libname.indexOf('libnative.so') != -1) {
+            console.log('[+] Dumping...');
+            // 调用自定义 dump 函数
+            send({dump: true, libname: libname});
+        }
+        return result;
+    };
+});
+```
+
+**方法 B: unidbg 模拟**（样本2、6使用）
+
+```bash
+# 编写 Java 测试代码，加载 so
+# unidbg 启动，trace 解密函数
+# 在 OEP 或关键点 dump 内存
+
+# unidbg 示例 (Python):
+from unidbg import *
+from unidbg.modules import *
+
+# 创建模拟器
+emu = unidbg.UnicornEmulator(arch='arm64')
+# 加载 so
+module = emu.load_library('libnative.so')
+# 调用函数
+result = module.call_native('Java_com_example_Crypto_encrypt', args)
+# dump
+module.dump('decrypted.so')
+```
+
+#### 2.2 定位解密函数（针对加密 so）
+
+**搜索加密相关字符串**:
+```bash
+strings libtprt.so | grep -i "global-metadata"
+# 或搜索 "classes.dex", "resources.arsc"
+```
+
+**交叉引用**:
+```
+IDA: 搜索字符串 "global-metadata.dat" → 交叉引用 → 找到解密调用点
+```
+
+**动态监控**（Frida）:
+```javascript
+Interceptor.attach(Module.findExportByName(null, 'open'), {
+    onEnter: function(args) {
+        var path = args[0].readUtf8String();
+        if (path.indexOf('global-metadata') != -1) {
+            console.log('[+] Open metadata file: ', path);
+        }
+    }
+});
+```
+
+#### 2.3 trace 解密过程
+
+```bash
+# unidbg trace
+unidbg -l libnative.so -f decrypt_func -o trace.txt
+
+# trace-slice 提取核心算法
+trace-slice trace.txt --from reg:x0@last -o key_slice.txt
+```
+
+#### 2.4 独立实现
+
+```python
+# 基于 trace-slice 提取的数学运算
+def decrypt_metadata(data):
+    # 实现提取的算法
+    key = derive_key(seed)
+    result = aes_decrypt(data, key)
+    return result
+
+# 验证
+with open('encrypted_metadata.bin', 'rb') as f:
+    decrypted = decrypt_metadata(f.read())
+    # 检查 magic number, 文件头
+```
+
+---
+
+### Phase 3: Native 层分析（so 逆向）
+
+#### 3.1 识别架构
+
+```bash
+file libnative.so
+# 输出: ELF 64-bit LSB shared object, ARM aarch64
+
+# 使用 readelf 查看节区
+readelf -S libnative.so
+```
+
+#### 3.2 静态分析（IDA/Ghidra）
+
+**加载 so 到 IDA**:
+```
+IDA → File → Load file → ARM64 → ELF
+- 加载 so 文件
+- 如果导出 JNI 函数，IDA 会自动命名
+```
+
+**识别关键函数**:
+```
+1. JNI_OnLoad: 注册表初始化
+2. 导出函数: Java_pkg_Class_method 格式
+3. 字符串交叉引用: "AES", "key", "decrypt"
+4. 搜索加密常量（S-box 表）
+```
+
+#### 3.3 动态分析（unidbg + x64dbg）
+
+**unidbg trace**（样本2、6）:
+```bash
+# 编写 Java 测试类调用 native 方法
+# unidbg 模拟执行
+python -m unidbg -l libnative.so -t trace.txt
+
+# 查看 trace，确认函数调用
+```
+
+**x64dbg 附加**（如果是真机调试）:
+```
+1. adb forward tcp:23946 tcp:23946  # 转发 x64dbg server 端口
+2. x64dbg → File → Attach → 选择进程（需 root）
+3. 设置断点，trace
+```
+
+---
+
+## 4. 平台特定决策树
+
+```
+开始
+├─ Q1: APK 是否加固？
+│   ├─ 是 → Phase 2（脱壳）
+│   │   ├─ 加固类型已知？ → 使用现成 Dump 脚本
+│   │   └─ 加固类型未知 → 手动 trace 定位解密点
+│   │   └─ Dump 后修复 so（修复 GOT/PLT）
+│   └─ 否 → Phase 1（Java层）
+│
+├─ Q2: 核心逻辑在 Java 还是 Native？
+│   ├─ Java 层 → jadx + Frida hook
+│   │   ├─ 有混淆？ → 动态 trace 方法调用
+│   │   └─ 无混淆？ → 直接反编译阅读
+│   └─ Native 层 → so 分析
+│       ├─ 有符号？ → IDA 静态
+│       └─ 无符号？ → unidbg trace
+│
+├─ Q3: 需要模拟环境吗？
+│   ├─ 需要 JNI 回调 → unidbg 补环境
+│   │   ├─ 缺少 Java 类 → 继承 AbstractJni 实现
+│   │   ├─ 缺少文件 → 挂载虚拟文件系统
+│   │   └─ 缺少网络 → Mock HTTP 响应
+│   └─ 真机调试 → Frida + root
+│
+└─ Q4: 目标是什么？
+    ├─ 算法还原 → trace-slice + 测试向量
+    ├─ 协议分析 → 网络抓包 + 加密点定位
+    ├─ 加固脱壳 → Dump + 独立实现
+    └─ 漏洞挖掘 → 危险函数 + 输入验证
+```
+
+---
+
+## 5. Android 特定挑战
+
+### 挑战 1: 多架构支持
+
+**问题**: APK 包含多个 ABI（armeabi-v7a, arm64-v8a, x86）
+
+**解决**:
+```bash
+# 优先分析 arm64-v8a（性能最好，最常用）
+# 如果需要兼容多架构，每个都分析
+
+# 查看支持的 ABI:
+aapt dump badging target.apk | grep native-code
+```
+
+---
+
+### 挑战 2: JNI 环境补全（样本2）
+
+**问题**: unidbg 模拟时，JNI 回调未实现，崩溃
+
+**解决**:
+```java
+// 创建测试类，继承 AbstractJni
+public class TestJni extends AbstractJni {
+    @Override
+    public boolean onInvoke(Emulator emulator, long address, ...) {
+        // 实现缺失的 JNI 方法
+        if (method_name.equals("okhttp3/Interceptor$Chain->request")) {
+            // 返回模拟 Response 对象
+            return true;
+        }
+        return super.onInvoke(emulator, address, ...);
+    }
+}
+```
+
+---
+
+### 挑战 3: 文件系统模拟
+
+**问题**: so 读取 /sdcard/ 或 /data/data/pkg/ 文件
+
+**解决**:
+```python
+# unidbg 文件系统映射
+emu = unidbg.UnicornEmulator(arch='arm64')
+emu.add_memory_file('/sdcard/config.json', b'{"key":"value"}')
+emu.add_memory_file('/data/data/com.example.app/shared_prefs/prefs.xml', ...)
+```
+
+---
+
+### 挑战 4: 网络请求模拟
+
+**问题**: so 发起 HTTPS 请求，证书校验
+
+**解决**:
+```python
+# 使用 mitmproxy 中间人
+# 或 Hook SSLContext.init 信任所有证书
+
+Frida 脚本:
+Java.perform(function () {
+    var X509TrustManager = Java.use('javax.net.ssl.X509TrustManager');
+    X509TrustManager.checkClientTrusted.implementation = function () {};
+    X509TrustManager.checkServerTrusted.implementation = function () {};
+});
+```
+
+---
+
+## 6. 常见保护与应对
+
+### 6.1 腾讯加固（libtprt.so）
+
+**特征**:
+- so 文件名: `libtprt.so` (Tencent Protect)
+- 可能有多层加密
+- DEX 可能被加密存储在 assets
+
+**脱壳流程**（样本6）:
+```
+1. Frida 附加进程
+2. 加载 libtprt.so → 触发自解密
+3. 内存中搜索 libil2cpp.so（原 so）
+4. Dump 内存区域
+5. 修复 so（可能需重建 .dynsym）
+6. 验证 Dump 文件: file libil2cpp.so
+```
+
+**Frida Dump 脚本**:
+```javascript
+Module.addListener({
+    onUpdate: function (updates) {
+        for (var i = 0; i < updates.length; i++) {
+            var m = updates[i];
+            if (m.name.indexOf('libnative.so') != -1) {
+                console.log('[+] Found: ', m.name, m.base);
+                // Dump 内存
+                var size = m.size;
+                var data = Memory.readByteArray(m.base, size);
+                // 发送到 Python 端保存
+                send({base: m.base, size: size, data: data});
+            }
+        }
+    }
+});
+```
+
+---
+
+### 6.2 网易加固（libnessus.so）
+
+**类似流程**，但可能:
+- 使用自定义 ELF loader
+- 内存解密后立即执行，不写盘
+- 需要更精准的时机 Dump
+
+---
+
+### 6.3 字符串加密
+
+**特征**: Java 层大量 `decrypt("encrypted_string")` 调用
+
+**Frida 自动解密**:
+```javascript
+Java.perform(function () {
+    var CryptoUtils = Java.use('com.example.app.CryptoUtils');
+    CryptoUtils.decrypt.implementation = function (s) {
+        var result = this.decrypt(s);
+        console.log('[+] Decrypt: ', s, ' → ', result);
+        return result;
+    };
+});
+```
+
+---
+
+## 7. 时间估计（Android）
+
+| 场景 | 时间 | 样本参考 |
+|------|------|----------|
+| Java 层分析（无加固） | 2-4h | 样本2部分 |
+| 加固脱壳（已知类型） | 4-8h | 样本6 |
+| 加固脱壳（未知类型） | 8-16h | 扩展 |
+| 完整分析（Java+Native） | 6-12h | 样本2完整 |
+
+---
+
+## 8. 配置检查清单
+
+### Frida 环境
+
+- [ ] Frida-server 部署到设备（adb push）
+- [ ] adb forward 端口 27042
+- [ ] frida-ps -U 能看到进程
+- [ ] Python frida 模块安装
+
+### unidbg 环境
+
+- [ ] Python 3.8+
+- [ ] 依赖: capstone, unicorn, pyelftools
+- [ ] Java 测试类编译: `javac Test.java`
+- [ ] 生成 APK 或直接 so 测试
+
+---
+
+## 9. 参考样本
+
+| 样本ID | 标题 | 场景 | 工具链 |
+|--------|------|------|--------|
+| 002 | 算法助手MCP | Android GUI自动化 + 环境补全 | unidbg + Frida |
+| 006 | libtprt逆向 | 腾讯加固脱壳 | Frida + Dump + 独立实现 |
+
+---
+
+## 10. 下一步
+
+- ✅ 本方法论基于 2 个 Android 样本（质量中等）
+- 🔄 需要补充 18+ 个 Android 样本以完善
+- 🔄 目标: 20-30 个 Android 逆向分析
+- 📊 重点补充: 各种加固类型、算法还原、协议分析
+
+---
+
+**文档版本**: 1.0
+**最后更新**: 2025-03-15
+**适用平台**: Android APK / so 库

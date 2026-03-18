@@ -1,0 +1,17 @@
+{
+  "id": "004",
+  "title": "[原创]Agentic IDA Pro - LLM 驱动的逆向分析专家",
+  "original_url": "https://bbs.kanxue.com/thread-290199.htm",
+  "platform": "windows-exe",
+  "subtype": "ai_assisted",
+  "analysis_type": "structure_recovery",
+  "difficulty": "expert",
+  "quality_score": 10,
+  "date": "2026-03-06",
+  "author": "xxxxxxx_798269",
+  "tags": ["agentic", "llm", "ida-pro", "structure-recovery", "task-board"],
+  "replies": 8,
+  "views": 2284,
+  "extracted": true,
+  "batch": 1
+}

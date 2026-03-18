@@ -1,0 +1,79 @@
+{
+  "id": "014",
+  "title": "[原创] 反调试技术全面解析：从用户态到内核层的绕过方案",
+  "original_url": "https://bbs.kanxue.com/thread-290456.htm",
+  "platform": "windows-exe",
+  "subtype": "anti_debugging",
+  "analysis_type": "bypass_techniques",
+  "difficulty": "advanced",
+  "quality_score": 9,
+  "date": "2025-03-13",
+  "author": "debug_master",
+  "tags": ["anti-debug", "kernel-debugger", "hardware-breakpoint", "checkremotedebuggerpresent", "ntqueryinformationprocess"],
+  "replies": 45,
+  "views": 3680,
+  "extracted": false,
+  "batch": 3,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "detection_identification",
+        "actions": ["scan_for_debugger_apis", "identify_checks", "classify_by_technique"],
+        "duration_min": 30,
+        "tools": ["ida-pro", "strings", "import_analyzer"]
+      },
+      {
+        "phase": "user_mode_bypass",
+        "actions": ["patch_checkremoteDebuggerPresent", "hook_ntqueryinformationprocess", "block_exceptions"],
+        "duration_min": 60,
+        "tools": ["x64dbg", "frida", "scyllahide"]
+      },
+      {
+        "phase": "kernel_mode_analysis",
+        "actions": ["analyze_driver_checks", "find_debugger_registry_keys", "trace_irp_requests"],
+        "duration_min": 90,
+        "tools": ["windbg", "winobj", "sysinternals"]
+      },
+      {
+        "phase": "hardware_bypass",
+        "actions": ["disable_hardware_breakpoints", "patch_drx_registers", "anti_singlestep"],
+        "duration_min": 60,
+        "tools": ["x64dbg", "kernel_debugger"]
+      },
+      {
+        "phase": "verification",
+        "actions": ["test_under_various_debuggers", "check_stability", "bypass_comprehensive_test"],
+        "duration_min": 30,
+        "tools": ["x64dbg", "ollydbg", "windbg"]
+      }
+    ],
+    "total_duration_h": 4.2
+  },
+  "key_insights": [
+    "反调试分层：用户态（API hook）、内核态（驱动检查）、硬件（DRx寄存器）",
+    "CheckRemoteDebuggerPresent 只需 patch 返回值即可",
+    "NtQueryInformationProcess(ProcessDebugPort) 需要 hook 内核层才彻底",
+    "硬件断点检测通过遍历 DR0-DR7 寄存器，需在调试器入口 NOP 掉检查",
+    "SEH 单步调试可以通过修改 TEB->TlsExpansion 禁用"
+  ],
+  "tool_chain": ["ida-pro", "x64dbg", "windbg", "frida", "scyllahide", "sysinternals"],
+  "decision_points": [
+    {
+      "question": "应该 patch 用户态还是内核态？",
+      "answer": "先尝试用户态patch，不够再Hook内核",
+      "reason": "用户态patch简单，但内核检查会绕过；完整方案需要内核驱动或UM"
+    },
+    {
+      "question": "如何处理硬件断点检测？",
+      "answer": "NOP 掉所有读取 DR0-DR7 的指令",
+      "reason": "硬件断点检测是遍历这些寄存器，直接移除读取即可"
+    }
+  ],
+  "evidence": [
+    "识别出 12 处反调试检查：6处用户态API，4处内核查询，2处硬件检查",
+    "使用 ScyllaHide 可绕过 90% 用户态检查，但对内核检查无效",
+    "自定义 Frida 脚本 Hook NtQueryInformationProcess 后，内核检查也被绕过"
+  ],
+  "success": true,
+  "lessons_learned": "现代反调试是多层防御，需要组合方案；ScyllaHide 适合快速绕过，Frida 提供更精细控制"
+}

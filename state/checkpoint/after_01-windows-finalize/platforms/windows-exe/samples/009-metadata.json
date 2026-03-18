@@ -1,0 +1,72 @@
+{
+  "id": "009",
+  "title": "[原创] OLLVM 混淆下数据流追踪：绕过控制流平坦化提取核心算法",
+  "original_url": "https://bbs.kanxue.com/thread-290356.htm",
+  "platform": "windows-exe",
+  "subtype": "ollvm_analysis",
+  "analysis_type": "data_flow_analysis",
+  "difficulty": "advanced",
+  "quality_score": 8,
+  "date": "2025-03-12",
+  "author": "code_flow",
+  "tags": ["ollvm", "control_flow_flattening", "data_flow", "dynamic_trace"],
+  "replies": 28,
+  "views": 1876,
+  "extracted": false,
+  "batch": 2,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "confirmation",
+        "actions": ["detect_bogus_blocks", "count_indirect_jumps", "analyze_switch_density"],
+        "duration_min": 15,
+        "tools": ["ida-pro", "custom_script"]
+      },
+      {
+        "phase": "dynamic_trace",
+        "actions": ["trace_target_function", "collect_register_changes", "record_memory_writes"],
+        "duration_min": 90,
+        "tools": ["x64dbg", "trace_buffer"]
+      },
+      {
+        "phase": "slice_extraction",
+        "actions": ["backward_slice_from_output", "ignore_control_dependencies", "prune_constant_values"],
+        "duration_min": 30,
+        "tools": ["trace-slice", "python_parser"]
+      },
+      {
+        "phase": "algorithm_reconstruction",
+        "actions": ["identify_math_operations", "recognize_loops", "extract_constants"],
+        "duration_min": 60,
+        "tools": ["ida-pro", "python"]
+      }
+    ],
+    "total_duration_h": 3.2
+  },
+  "key_insights": [
+    "OLLVM 只混淆控制流，不改变数据流 → 数据依赖图保持真实",
+    "trace-slice 默认只追踪数据依赖（不包含控制依赖）完美适配",
+    "多次 trace 相同函数不同输入，对比切片结果可识别恒定路径",
+    "虚假分支在 slice 中完全消失，因为不影响最终输出值"
+  ],
+  "tool_chain": ["x64dbg", "trace-slice", "ida-pro", "python", "custom-trace-buffer"],
+  "decision_points": [
+    {
+      "question": "应该包含控制依赖吗？",
+      "answer": "不应该",
+      "reason": "OLLVM 的虚假分支会产生大量无用指令，纯数据流足够还原算法"
+    },
+    {
+      "question": "需要多次 trace 吗？",
+      "answer": "需要 3-5 次不同输入",
+      "reason": "识别哪些路径是恒定的，哪些是条件分支"
+    }
+  ],
+  "evidence": [
+    "原始 trace: 85,000 条指令",
+    "Slice 结果: 12,000 条指令（14% 保留率）",
+    "Python 实现通过 15 组测试向量验证"
+  ],
+  "success": true,
+  "lessons_learned": "OLLVM 分析策略：数据流优先，控制流忽略；多次 trace 对比是关键"
+}

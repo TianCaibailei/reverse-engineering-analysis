@@ -1,0 +1,17 @@
+{
+  "id": "006",
+  "title": "[原创]某手游逆向分析libtprt",
+  "original_url": "https://bbs.kanxue.com/thread-290312.htm",
+  "platform": "android-app",
+  "subtype": "protector_unpacking",
+  "analysis_type": "dumping_and_decryption",
+  "difficulty": "intermediate",
+  "quality_score": 8,
+  "date": "2026-03-07",
+  "author": "lihaiyanz",
+  "tags": ["libtprt", "tencent", "il2cpp", "frida", "global-metadata"],
+  "replies": 16,
+  "views": 656,
+  "extracted": true,
+  "batch": 1
+}

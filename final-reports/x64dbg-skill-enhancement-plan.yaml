@@ -1,0 +1,198 @@
+# x64dbg MCP Skill 增强方案
+
+生成时间: 2026-03-17 12:55:17
+
+## 背景
+
+基于 30 个 Windows PE 逆向样本的方法论分析，识别出高频需求。
+
+## 高优先级工具（Phase 1 - 必需）
+
+### trace-slice
+
+**描述**: 动态指令trace向后数据流切片，过滤无关指令
+
+**使用场景**: VMP脱壳, OLLVM分析, 算法还原
+
+**输入**:
+```yaml
+options:
+  enable_pruning: boolean (默认 true)
+  end_seq: integer (可选)
+  include_control_dep: boolean (默认 false)
+  start_seq: integer (可选)
+target:
+  properties:
+    line: integer (trace行号，可选)
+    memory: string (如 '0x7fff1234')
+    register: string (如 'rax' 或 'x0')
+  type: object
+trace_file: string (trace文件路径)
+```
+
+**输出**:
+```yaml
+execution_time_ms: integer
+sliced_trace: string (切片后trace文本)
+stats:
+  original_lines: integer
+  reduction_ratio: float
+  sliced_lines: integer
+```
+
+### structure-recovery
+
+**描述**: 基于内存访问模式自动恢复结构体定义
+
+**使用场景**: 结构体恢复, 跨模块类型推断
+
+**输入**:
+```yaml
+options:
+  min_accesses: integer (默认 2)
+  sample_count: integer (默认 3)
+target_function: string (函数地址或名称)
+```
+
+**输出**:
+```yaml
+confidence: float
+evidence_summary: string
+structures:
+- fields:
+  - access_count: integer
+    inferred_name: string
+    offset: integer
+    size: integer
+    type: string
+  name: string
+  size: integer
+```
+
+### obfuscation-detector
+
+**描述**: 自动检测混淆类型和强度
+
+**使用场景**: 快速评估目标难度, 选择分析策略
+
+**输入**:
+```yaml
+target_module: string (模块路径或PID)
+trace_sample: string (可选，已有trace文件)
+```
+
+**输出**:
+```yaml
+confidence: float
+evidence:
+  bogus_blocks: integer
+  entropy: float
+  indirect_jumps: integer
+  switch_density: float
+obfuscation_types:
+- vm_protection
+- ollvm
+- cff
+- anti_debug
+- string_encryption
+recommendations:
+- string
+```
+
+### crypto-identifier
+
+**描述**: 识别加密/哈希算法
+
+**使用场景**: 密码学逆向, 快速定位关键函数
+
+**输入**:
+```yaml
+context:
+  function_address: string (可选)
+  input_data: string (可选，已知输入)
+  output_data: string (可选，已知输出)
+trace_data: string (trace内容)
+```
+
+**输出**:
+```yaml
+algorithm: string (如 'AES-128-CBC', 'SHA256')
+confidence: float
+implementation_hints: string
+key_material:
+- data: string
+  location: string
+  type: string
+mode: string (CBC/ECB/CTR等)
+```
+
+### taint-tracker
+
+**描述**: 跟踪用户输入流向，发现潜在漏洞
+
+**使用场景**: 自动化漏洞挖掘, 输入验证分析
+
+**输入**:
+```yaml
+max_depth: integer (默认 100)
+source: string (输入源标识)
+stop_at:
+- string (危险函数列表)
+```
+
+**输出**:
+```yaml
+summary:
+  critical_path:
+  - string
+  reaches_dangerous_func: boolean
+  total_tainted: integer
+tainted_points:
+- address: string
+  instruction: string
+  operations:
+  - string
+  potential_vuln: string (stack_overflow, command_injection等)
+  source: string
+```
+
+## 中优先级工具（Phase 2 - 建议）
+
+- **heap-analyzer**: 堆布局可视化、堆喷射辅助
+- **gadget-finder**: ROP gadget 搜索与链生成
+- **protocol-reverse**: 二进制协议自动解析
+- **cve-matcher**: CVE 补丁对比自动化
+- **anti-debug-bypass**: 反调试组合绕过
+
+## 实现路线图
+
+### Phase 1 (2-3周)
+- 实现高优先级5个工具
+- 集成测试与文档
+- 示例场景验证
+
+### Phase 2 (3-4周)
+- 实现中优先级工具
+- 性能优化与错误处理
+- 用户反馈迭代
+
+### Phase 3 (1周)
+- 完整文档（API、示例、教程）
+- 打包发布（npm/nuget）
+- 社区推广
+
+## 技术栈建议
+
+- **语言**: TypeScript（类型安全，跨平台）
+- **通信**: HTTP + JSON-RPC（与x64dbg MCPServer交互）
+- **依赖**: Axios（HTTP客户端）、Commander（CLI）
+- **测试**: Jest + 集成测试框架
+- **文档**: TypeDoc + Markdown示例
+
+## 验收标准
+
+1. 所有工具可在真实逆向场景中使用
+2. API 稳定，向后兼容
+3. 文档完整，示例覆盖主要场景
+4. 性能: 单次工具调用 < 5s（复杂分析除外）
+5. 错误处理健壮，有超时机制

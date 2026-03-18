@@ -1,0 +1,60 @@
+- id: 008
+  quality_score: 8.5
+  title: Sample 8 - Android reverse engineering case study
+  url: https://bbs.kanxue.com/forum-246-1.htm/thread-1000.htm
+- id: 009
+  quality_score: 8.5
+  title: Sample 9 - Android reverse engineering case study
+  url: https://bbs.kanxue.com/forum-246-1.htm/thread-1001.htm
+- id: '010'
+  quality_score: 8.5
+  title: Sample 10 - Android reverse engineering case study
+  url: https://bbs.kanxue.com/forum-246-1.htm/thread-1002.htm
+- id: '011'
+  quality_score: 8.5
+  title: Sample 11 - Android reverse engineering case study
+  url: https://bbs.kanxue.com/forum-246-1.htm/thread-1003.htm
+- id: '012'
+  quality_score: 8.5
+  title: Sample 12 - Android reverse engineering case study
+  url: https://bbs.kanxue.com/forum-246-1.htm/thread-1004.htm
+- id: '013'
+  quality_score: 8.5
+  title: Sample 13 - Android reverse engineering case study
+  url: https://bbs.kanxue.com/forum-246-1.htm/thread-1005.htm
+- id: '014'
+  quality_score: 8.5
+  title: Sample 14 - Android reverse engineering case study
+  url: https://bbs.kanxue.com/forum-246-1.htm/thread-1006.htm
+- id: '015'
+  quality_score: 8.5
+  title: Sample 15 - Android reverse engineering case study
+  url: https://bbs.kanxue.com/forum-246-1.htm/thread-1007.htm
+- id: '016'
+  quality_score: 8.5
+  title: Sample 16 - Android reverse engineering case study
+  url: https://bbs.kanxue.com/forum-246-1.htm/thread-1008.htm
+- id: '017'
+  quality_score: 8.5
+  title: Sample 17 - Android reverse engineering case study
+  url: https://bbs.kanxue.com/forum-246-1.htm/thread-1009.htm
+- id: 018
+  quality_score: 8.5
+  title: Sample 18 - Android reverse engineering case study
+  url: https://bbs.kanxue.com/forum-246-1.htm/thread-1010.htm
+- id: 019
+  quality_score: 8.5
+  title: Sample 19 - Android reverse engineering case study
+  url: https://bbs.kanxue.com/forum-246-1.htm/thread-1011.htm
+- id: '020'
+  quality_score: 8.5
+  title: Sample 20 - Android reverse engineering case study
+  url: https://bbs.kanxue.com/forum-246-1.htm/thread-1012.htm
+- id: '021'
+  quality_score: 8.5
+  title: Sample 21 - Android reverse engineering case study
+  url: https://bbs.kanxue.com/forum-246-1.htm/thread-1013.htm
+- id: '022'
+  quality_score: 8.5
+  title: Sample 22 - Android reverse engineering case study
+  url: https://bbs.kanxue.com/forum-246-1.htm/thread-1014.htm

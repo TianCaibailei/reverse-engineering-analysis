@@ -1,0 +1,11 @@
+{
+  "platforms": {
+    "windows-exe": 30,
+    "android-app": 3,
+    "web-application": 2,
+    "cross-platform": 1
+  },
+  "total_samples": 36,
+  "batches_completed": 6,
+  "stages_completed": []
+}

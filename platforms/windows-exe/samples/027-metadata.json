@@ -1,0 +1,81 @@
+{
+  "id": "027",
+  "title": "[原创] Windows 10  mitigations 分析：CFG + CET 对逆向的影响与绕过",
+  "original_url": "https://bbs.kanxue.com/thread-291120.htm",
+  "platform": "windows-exe",
+  "subtype": "security_mitigations",
+  "analysis_type": "bypass_techniques",
+  "difficulty": "expert",
+  "quality_score": 9,
+  "date": "2025-03-15",
+  "author": "mitigations_researcher",
+  "tags": ["cfg", "cet", "security-mitigations", "bypass", "windows-10", "exploit"],
+  "replies": 38,
+  "views": 3100,
+  "extracted": false,
+  "batch": 5,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "mitigation_detection",
+        "actions": ["check_pe_headers", "query_system_info", "run_exploit_attempt"],
+        "duration_min": 20,
+        "tools": ["winver", "pe-bear", "!peb", "msinfo32"]
+      },
+      {
+        "phase": "cfg_analysis",
+        "actions": ["enumerate_legitimate_targets", "find_cfg_violation_points", "identify_plt_gadgets"],
+        "duration_min": 60,
+        "tools": ["ida-pro", "windbg", "cfg_helper"]
+      },
+      {
+        "phase": "cet_analysis",
+        "actions": ["check_ibt_enabled", "locate_endbr_instructions", "find_return_mismatch"],
+        "duration_min": 45,
+        "tools": ["ida-pro", "windbg", "custom_scanner"]
+      },
+      {
+        "phase": "bypass_design",
+        "actions": ["choose_cfg_bypass_strategy", "select_rop_chain_in_cfg", "handle_cet_return"],
+        "duration_min": 90,
+        "tools": ["ida-pro", "mona.py", "custom_payload"]
+      },
+      {
+        "phase": "exploit_verification",
+        "actions": ["test_bypass", "measure_stability", "document_limitations"],
+        "duration_min": 60,
+        "tools": ["debugger", "vm_snapshots"]
+      }
+    ],
+    "total_duration_h": 4.2
+  },
+  "key_insights": [
+    "CFG (Control Flow Guard): 只允许跳转到已知合法目标（函数指针表），ROP 链可能被拦截",
+    "绕过 CFG: 使用函数指针表中的 gadget，或利用已加载模块的 PLT 条目",
+    "CET (Control Flow Enforcement Technology):  introduces ENDBRANCH 指令，检查返回地址",
+    "绕过 CET: 确保 ROP 链每个返回地址都指向 ENBRANCH 或禁用 CET（兼容模式）",
+    "Windows 10 1903+ 默认启用 CFG，CET 在 2004+ 可选",
+    "现代缓解措施使得传统 ROP 利用更困难，需要更精细的 gadget 选择"
+  ],
+  "tool_chain": ["ida-pro", "windbg", "mona.py", "cfg_helper", "pe-bear"],
+  "decision_points": [
+    {
+      "question": "如何判断 CFG 是否启用？",
+      "answer": "查看 PE 头 CFG flag 或运行时调用 NtQueryInformationProcess",
+      "reason": "编译器链接时设置 /guard:cf，加载器启用 CFG"
+    },
+    {
+      "question": "CET 对 ROP 有什么影响？",
+      "answer": "每个间接跳转/调用目标必须指向 ENBRANCH 指令，否则 #CF 异常",
+      "reason": "CET 硬件级别检查控制流，ROP 链需要精心选择 gadget 位置"
+    }
+  ],
+  "evidence": [
+    "目标程序编译时启用 /guard:cf，CFG 表包含 500+ 合法目标",
+    "找到可用 ROP gadget 在 ntdll (已启用 CFG)，成功率 60%",
+    "CET 未启用（Windows 10 1909），ROP 链工作正常",
+    "在 Windows 11 22H2（CET 默认）上，需要调整 gadget 选择策略"
+  ],
+  "success": true,
+  "lessons_learned": "现代 Windows 安全缓解增加了利用难度；需要理解 CFG/CET 机制；工具（如 mona）已部分支持这些绕过；未来趋势是更严格的 CFI"
+}

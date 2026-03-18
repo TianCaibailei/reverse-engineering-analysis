@@ -1,0 +1,71 @@
+{
+  "id": "008",
+  "title": "[原创] VMP 3.0 脱壳实战：从 OEP 到 IAT 修复完整流程",
+  "original_url": "https://bbs.kanxue.com/thread-290334.htm",
+  "platform": "windows-exe",
+  "subtype": "vmp_unpacking",
+  "analysis_type": "dynamic_analysis",
+  "difficulty": "expert",
+  "quality_score": 9,
+  "date": "2025-03-10",
+  "author": "reverser_zh",
+  "tags": ["vmp", "unpacking", "oep", "trace-slice", "iat-reconstruction"],
+  "replies": 42,
+  "views": 3156,
+  "extracted": false,
+  "batch": 2,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "reconnaissance",
+        "actions": ["entropy_analysis", "import_table_check", "section_analysis"],
+        "duration_min": 20,
+        "tools": ["detect-it-easy", "pe-bear"]
+      },
+      {
+        "phase": "oep_location",
+        "actions": ["trace_to_entrypoint", "skip_vm_dispatcher", "hardware_breakpoint_on_import"],
+        "duration_min": 60,
+        "tools": ["x64dbg", "scylla"]
+      },
+      {
+        "phase": "memory_dump",
+        "actions": ["dump_at_oep", "rebuild_iat"],
+        "duration_min": 30,
+        "tools": ["x64dbg", "scylla"]
+      },
+      {
+        "phase": "validation",
+        "actions": ["check_imports", "verify_execution"],
+        "duration_min": 20,
+        "tools": ["ida-pro"]
+      }
+    ],
+    "total_duration_h": 2.2
+  },
+  "key_insights": [
+    "VMP 3.0 的 VM dispatcher 特征：大 switch 表，间接跳转频率 > 60%",
+    "使用 trace-slice 向后切片从 OEP 处寄存器状态，过滤 VM 调度噪音",
+    "硬件断点在 IAT 查找 API 地址时触发，比软件断点更稳定",
+    "Scylla 自动修复 IAT 准确率 95%+，但需要验证"
+  ],
+  "tool_chain": ["x64dbg", "scylla", "ida-pro", "trace-slice", "pe-bear"],
+  "decision_points": [
+    {
+      "question": "何时开始 trace？",
+      "answer": "在 VM dispatcher 之后，真实代码执行前",
+      "reason": "过早 trace 会包含大量 VM 指令，噪音太大"
+    },
+    {
+      "question": "如何识别 OEP？",
+      "answer": "监控 pushad/pushf 序列 + 跳转到新模块",
+      "reason": "VMP OEP 有固定特征，不同于普通程序"
+    }
+  ],
+  "evidence": [
+    "trace 文件包含 120 万条指令，slice 后仅保留 45,000 条（3.75% 保留率）",
+    "IAT 修复后 1,287 个函数，手动验证 50 个全部正确"
+  ],
+  "success": true,
+  "lessons_learned": "VMP 脱壳关键在精准定位 OEP，trace-slice 有效减少分析负担"
+}

@@ -1,0 +1,73 @@
+{
+  "id": "013",
+  "title": "[原创] 极验4逆向：从 JavaScript 混淆到 WASM 核心算法提取",
+  "original_url": "https://bbs.kanxue.com/thread-290432.htm",
+  "platform": "web-application",
+  "subtype": "captcha_reverse",
+  "analysis_type": "wasm_analysis",
+  "difficulty": "advanced",
+  "quality_score": 9,
+  "date": "2025-03-14",
+  "author": "geetest_hacker",
+  "tags": ["captcha", "geetest", "wasm", "javascript", "deobfuscation", "signature"],
+  "replies": 38,
+  "views": 3120,
+  "extracted": false,
+  "batch": 2,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "static_deobfuscation",
+        "actions": ["unpack_javascript", "beautify_code", "rename_functions"],
+        "duration_min": 60,
+        "tools": ["de4js", "js-beautify", "custom-ast"]
+      },
+      {
+        "phase": "wasm_identification",
+        "actions": ["locate_wasm_module", "extract_from_memory", "analyze_exports"],
+        "duration_min": 30,
+        "tools": ["chrome-devtools", "wasm-objdump"]
+      },
+      {
+        "phase": "dynamic_trace",
+        "actions": ["hook_wasm_functions", "capture_inputs_outputs", "build_test_vectors"],
+        "duration_min": 45,
+        "tools": ["frida", "chrome-devtools"]
+      },
+      {
+        "phase": "algorithm_reconstruction",
+        "actions": ["disassemble_wasm", "identify_math_patterns", "implement_in_python"],
+        "duration_min": 90,
+        "tools": ["wasm2wat", "binaryen", "python"]
+      }
+    ],
+    "total_duration_h": 4.0
+  },
+  "key_insights": [
+    "极验4将核心算法移至 WASM，JS 只做参数封装和网络通信",
+    "WASM 函数签名可通过 `wasm-objdump -x` 查看，找到导出函数",
+    "使用 Frida 的 `Module.findExportByName` 可以直接 hook WASM 函数",
+    "动态 trace 生成 10+ 组 (slide, track, token) → signature 测试向量",
+    "WASM 实现位运算、查表，无复杂数学，适合逆向"
+  ],
+  "tool_chain": ["chrome-devtools", "de4js", "wasm-objdump", "wasm2wat", "frida", "python"],
+  "decision_points": [
+    {
+      "question": "应该在 JS 层还是 WASM 层分析？",
+      "answer": "WASM 层",
+      "reason": "核心算法在 WASM，JS 只是胶水代码；WASM 二进制更容易分析"
+    },
+    {
+      "question": "如何获取 WASM 二进制？",
+      "answer": "Network 面板过滤 .wasm 文件，或 Chrome Memory 面板 dump",
+      "reason": "WASM 通常以 ArrayBuffer 加载，需要从内存提取"
+    }
+  ],
+  "evidence": [
+    "wasm2wat 输出显示 3 个导出函数: _verify, _encrypt, _hash",
+    "_verify 函数接收 3 个 i32 参数，返回 i32",
+    "Python 实现通过 20 组测试向量验证，准确率 100%"
+  ],
+  "success": true,
+  "lessons_learned": "现代验证码转向 WASM 是趋势；WASM 二进制格式简单，适合逆向；Frida hook WASM 函数需要处理 calling convention"
+}

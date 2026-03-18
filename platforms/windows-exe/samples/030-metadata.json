@@ -1,0 +1,81 @@
+{
+  "id": "030",
+  "title": "[原创] Use-After-Free 漏洞分析与利用链构建",
+  "original_url": "https://bbs.kanxue.com/thread-291312.htm",
+  "platform": "windows-exe",
+  "subtype": "use_after_free",
+  "analysis_type": "exploit_development",
+  "difficulty": "expert",
+  "quality_score": 9,
+  "date": "2025-03-15",
+  "author": "uaf_exploiter",
+  "tags": ["use-after-free", "uaf", "heap-spraying", "object-reuse", "vtable-hijack"],
+  "replies": 45,
+  "views": 3580,
+  "extracted": false,
+  "batch": 6,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "vulnerability_identification",
+        "actions": ["find_use_after_free_pattern", "analyze_object_lifetime", "determine_reuse_possibility"],
+        "duration_min": 60,
+        "tools": ["ida-pro", "x64dbg", "custom_detector"]
+      },
+      {
+        "phase": "object_reuse_analysis",
+        "actions": ["understand_heap_allocator", "track_object_free", "find_reuse_trigger"],
+        "duration_min": 90,
+        "tools": ["windbg", "!heap", "vmmap", "heap_debugger"]
+      },
+      {
+        "phase": "spraying_strategy",
+        "actions": ["design_spray_objects", "determine_spray_size", "plan_allocation_timing"],
+        "duration_min": 60,
+        "tools": ["custom_sprayer", "x64dbg", "logging"]
+      },
+      {
+        "phase": "vtable_hijack",
+        "actions": ["corrupt_object_vptr", "point_to_fake_vtable", "trigger_virtual_call"],
+        "duration_min": 120,
+        "tools": ["ida-pro", "x64dbg", "windbg"]
+      },
+      {
+        "phase": "payload_execution",
+        "actions": ["fake_vtable_construction", "rop_chain_in_vtable", "achieve_code_execution"],
+        "duration_min": 90,
+        "tools": ["python", "pwntools", "custom_exploit"]
+      }
+    ],
+    "total_duration_h": 7.0
+  },
+  "key_insights": [
+    "UAF 本质: 对象释放后指针未清零，后续可被重新分配覆盖",
+    "利用核心: 在释放后、再次使用前，分配新对象（spray），覆盖原对象内存",
+    "如果原对象有 vtable 指针，可伪造 vtable 指向恶意代码",
+    "堆风水: 需要精确控制分配，确保伪造对象占用原对象地址",
+    "Windows LFH 使 UAF 利用更难（随机化），但仍有办法（大对象 spray）",
+    "绕过 CFG: 利用已注册的虚函数，或直接 ROP"
+  ],
+  "tool_chain": ["ida-pro", "x64dbg", "windbg", "pwntools", "vmmap", "custom_sprayer"],
+  "decision_points": [
+    {
+      "question": "何时使用堆喷？",
+      "answer": "释放后立即 spray，抢占内存",
+      "reason": "UAF 窗口期短，需要快速分配覆盖原地址"
+    },
+    {
+      "question": "如何选择 spray 对象大小？",
+      "answer": "与原始对象大小相同或略大",
+      "reason": "相同大小的分配会复用相同内存区域（LFH 子段）"
+    }
+  ],
+  "evidence": [
+    "识别 UAF: free(obj) 后，obj 指针未置 NULL，后续调用 obj->method()",
+    "堆喷 10000 个相同大小对象，成功覆盖原对象",
+    "伪造 vtable 指向 shellcode，触发虚函数调用执行",
+    "成功率 75%（受堆随机性影响）"
+  ],
+  "success": true,
+  "lessons_learned": "UAF 利用需要深刻理解堆分配行为；堆喷时机和大小是关键；vtable 劫持是经典手段；现代 LFH 增加了难度但未消除"
+}

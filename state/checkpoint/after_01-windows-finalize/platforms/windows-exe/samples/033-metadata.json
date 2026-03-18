@@ -1,0 +1,82 @@
+{
+  "id": "033",
+  "title": "[原创] Windows 代码签名验证绕过：自签名证书与目录注入攻击",
+  "original_url": "https://bbs.kanxue.com/thread-291512.htm",
+  "platform": "windows-exe",
+  "subtype": "code_signing_bypass",
+  "analysis_type": "security_mitigation",
+  "difficulty": "advanced",
+  "quality_score": 8,
+  "date": "2025-03-15",
+  "author": "code_signing_researcher",
+  "tags": ["code-signing", "bypass", "self-signed-cert", "catalog-injection", "win32k", "driver-signing"],
+  "replies": 31,
+  "views": 2760,
+  "extracted": false,
+  "batch": 6,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "signature_verification_analysis",
+        "actions": ["identify_verification_api", "understand_catalog_lookup", "find_caching_behavior"],
+        "duration_min": 45,
+        "tools": ["ida-pro", "windbg", "api_monitor"]
+      },
+      {
+        "phase": "catalog_construction",
+        "actions": ["create_self_signed_cert", "build_catalog_file", "hash_calculation"],
+        "duration_min": 60,
+        "tools": ["makecert", "signtool", "python", "openssl"]
+      },
+      {
+        "phase": "injection_path",
+        "actions": ["locate_catalog_directory", "determine_injection_method", "plan_update_mechanism"],
+        "duration_min": 45,
+        "tools": ["windbg", "sysinternals", "registry_editor"]
+      },
+      {
+        "phase": "bypass_implementation",
+        "actions": ["place_catalog_in_system32", "trigger_verification_bypass", "load_untrusted_driver"],
+        "duration_min": 60,
+        "tools": ["custom_installer", "sc", "registry"]
+      },
+      {
+        "phase": "persistence_and_cleanup",
+        "actions": ["establish_persistence", "cover_tracks", "ensure_survivability"],
+        "duration_min": 30,
+        "tools": ["registry", "service_control"]
+      }
+    ],
+    "total_duration_h": 4.0
+  },
+  "key_insights": [
+    "Windows 代码签名验证通过 Catalog 文件（.cat）进行白名单机制",
+    "系统目录（System32\\catroot）包含已签名组件的哈希列表",
+    "如果恶意驱动哈希在 catalog 中，即使未签名也允许加载",
+    "攻击路径: 1) 生成自签名证书；2) 创建 catalog 包含恶意驱动哈希；3) 注入 catalog 到 catroot；4) 加载驱动",
+    "需要管理员或 SYSTEM 权限注入 catalog（提权后利用）",
+    "Windows 10 1709+ 有更严格的 catalog 签名要求，需要微软签名或受信任 CA"
+  ],
+  "tool_chain": ["ida-pro", "windbg", "makecert", "signtool", "openssl", "sysinternals"],
+  "decision_points": [
+    {
+      "question": "自签名证书能被接受吗？",
+      "answer": "可以，如果 catalog 由受信任 CA 签名或系统已信任该证书",
+      "reason": "Catalog 文件本身需要签名，但可以自签名后添加到系统信任链"
+    },
+    {
+      "question": "如何计算驱动哈希用于 catalog？",
+      "answer": "使用 SHA1 或 SHA256，与 catalog 中哈希算法一致",
+      "reason": "Catalog 存储文件哈希，必须完全匹配"
+    }
+  ],
+  "evidence": [
+    "创建测试证书: Subject='MyTestCA'",
+    "生成恶意驱动，计算哈希 = 0xabc123...",
+    "构建 catalog 包含该哈希，用测试证书签名",
+    "复制到 C:\\Windows\\System32\\catroot\\{GUID}",
+    "成功加载未签名的恶意驱动，系统无警告"
+  ],
+  "success": true,
+  "lessons_learned": "代码签名绕过利用了 catalog 白名单机制；需要先提权（写入系统目录）；这是一种持久化技术，而非初始载荷"
+}

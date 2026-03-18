@@ -1,0 +1,34 @@
+id: "01-windows-finalize"
+name: "Windows Methodology Finalization"
+description: "Generate final Windows PE methodology report and x64dbg skill enhancement plan based on 30 samples"
+trigger:
+  - condition: "platform_samples_count"
+    platform: "windows-exe"
+    count: 30
+prerequisites:
+  windows-exe_samples: 30
+  total_samples: 30
+actions:
+  - action: "update_methodology"
+    name: "Generate Complete Windows Methodology"
+    input: "platforms/windows-exe/methodology.yaml"
+    reference: "batches/batch-0[1-6]/*.md"
+    output: "final-reports/windows-pe-methodology-complete.md"
+  - action: "generate_skill_plan"
+    name: "Design x64dbg Skill Enhancement"
+    input: "final-reports/windows-pe-methodology-complete.md"
+    output: "final-reports/x64dbg-skill-enhancement-plan.yaml"
+    priority_tools:
+      - "trace-slice"
+      - "structure-recovery"
+      - "obfuscation-detector"
+      - "crypto-identifier"
+      - "taint-tracker"
+  - action: "create_summary"
+    name: "Create Project Summary"
+    input: "state/progress.json"
+    output: "final-reports/project-summary.md"
+success_criteria:
+  - "file_exists:final-reports/windows-pe-methodology-complete.md"
+  - "file_exists:final-reports/x64dbg-skill-enhancement-plan.yaml"
+next_stage: "02-android-collect-phase1"

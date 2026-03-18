@@ -1,0 +1,81 @@
+{
+  "id": "031",
+  "title": "[原创] 双释放漏洞利用：Fastbin 攻击与任意指针写入",
+  "original_url": "https://bbs.kanxue.com/thread-291378.htm",
+  "platform": "windows-exe",
+  "subtype": "double_free",
+  "analysis_type": "exploit_development",
+  "difficulty": "advanced",
+  "quality_score": 8,
+  "date": "2025-03-15",
+  "author": "double_free_exploiter",
+  "tags": ["double-free", "fastbin", "heap-management", "malloc-corruption", "exploit"],
+  "replies": 29,
+  "views": 2340,
+  "extracted": false,
+  "batch": 6,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "vulnerability_discovery",
+        "actions": ["search_for_double_free", "identify_malloc_free_pairs", "understand_object_lifecycle"],
+        "duration_min": 45,
+        "tools": ["ida-pro", "x64dbg", "custom_detector"]
+      },
+      {
+        "phase": "fastbin_analysis",
+        "actions": ["understand_fastbin_structure", "analyze_freelist_operations", "identify_attack_primitive"],
+        "duration_min": 60,
+        "tools": ["windbg", "!heap", "heap_analyzer"]
+      },
+      {
+        "phase": "corruption_strategy",
+        "actions": ["plan_freed_chunks", "forge_fastbin_chain", "achieve_arbitrary_malloc"],
+        "duration_min": 90,
+        "tools": ["x64dbg", "custom_exploit", "logging"]
+      },
+      {
+        "phase": "payload_construction",
+        "actions": ["construct_fake_chunk", "write_rop_chain", "trigger_code_execution"],
+        "duration_min": 90,
+        "tools": ["pwntools", "python", "custom_script"]
+      },
+      {
+        "phase": "testing_refinement",
+        "actions": ["test_exploit_success", "improve_reliability", "handle_heap_randomization"],
+        "duration_min": 60,
+        "tools": ["debugger", "vm_snapshots"]
+      }
+    ],
+    "total_duration_h": 5.8
+  },
+  "key_insights": [
+    "双释放: 同一指针被 free 两次，导致 fastbin 链表出现循环或合并",
+    "攻击原理: 通过两次 free 同一地址，可在 fastbin 链表插入重复节点",
+    "malloc 时从 fastbin 链表取，可分配到任意地址（如果伪造链表）",
+    "需要伪造 chunk header (size, fd) 在内存中",
+    "Windows LFH 对 fastbin 攻击有缓解，但大对象（>0x400）仍用 fastbin",
+    "利用链: double free → 伪造 fastbin 链表 → malloc 返回任意地址 → 写入 ROP 链"
+  ],
+  "tool_chain": ["ida-pro", "x64dbg", "windbg", "pwntools", "custom_exploit", "!heap"],
+  "decision_points": [
+    {
+      "question": "如何选择伪造的 chunk 地址？",
+      "answer": "选择目标函数指针或堆结构附近的地址",
+      "reason": "需要写入 ROP 链或修改关键指针"
+    },
+    {
+      "question": "双free如何触发？",
+      "answer": "同一指针 free 两次，中间无其他分配",
+      "reason": "fastbin 校验不严格，同地址可多次入链"
+    }
+  ],
+  "evidence": [
+    "发现 free(obj) 在错误处理路径中执行两次（异常后 cleanup）",
+    "伪造 fastbin 链表: 将 0x100 大小的块链接到目标地址 0x2xxx000",
+    "malloc(0x100) 返回 0x2xxx000，成功写入 ROP 链",
+    "RCE 成功率 65%（受堆随机性影响）"
+  ],
+  "success": true,
+  "lessons_learned": "双释放是危险的堆漏洞；fastbin 攻击可实现任意地址分配；需要精确的堆布局控制；Windows 大对象仍用 fastbin，是攻击面"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "002",
+  "title": "[原创]AI 时代逆向工程基建：从 GUI 到 API 的思考 (以算法助手 MCP 为例)",
+  "original_url": "https://bbs.kanxue.com/thread-290311.htm",
+  "platform": "android-app",
+  "subtype": "methodology",
+  "analysis_type": "gui-to-api",
+  "difficulty": "advanced",
+  "quality_score": 9,
+  "date": "2026-03-08",
+  "author": "vwvw",
+  "tags": ["mcp", "gui-automation", "persistence", "ipc", "android"],
+  "replies": 16,
+  "views": 656,
+  "extracted": true,
+  "batch": 1
+}

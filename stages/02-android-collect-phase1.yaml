@@ -1,0 +1,38 @@
+id: "02-android-collect-phase1"
+name: "Android Sample Collection - Phase 1"
+description: "Collect initial batch of 8 Android reverse engineering samples to build momentum and methodology"
+trigger:
+  - condition: "platform_samples_count"
+    platform: "android-app"
+    count: 3
+prerequisites:
+  android-app_samples: 3
+  total_samples: 6
+actions:
+  - action: "search_and_collect"
+    name: "Search Kanxue Forum for Android Posts"
+    input: "tasks/task-android-collect.yaml"
+    reference: "https://bbs.kanxue.com/forum-246-1.htm"
+    output: "batches/batch-02-android-phase1/candidates.txt"
+    target_count: 15
+    quality_threshold: 8.0
+  - action: "download_html"
+    name: "Download Selected Thread HTML"
+    input: "batches/batch-02-android-phase1/candidates.txt"
+    output_dir: "raw/android-app"
+    max_downloads: 8
+  - action: "extract_metadata"
+    name: "Extract Android Sample Metadata"
+    input: "raw/android-app/thread-*.html"
+    output: "platforms/android-app/samples"
+    sample_ids: "008-015"
+  - action: "generate_batch_report"
+    name: "Create Android Phase 1 Analysis Report"
+    input: "platforms/android-app/samples"
+    output: "batches/batch-02-android-phase1/analysis.md"
+    batch_id: "batch-02-android-phase1"
+success_criteria:
+  - "samples_collected:android-app:8"
+  - "file_exists:batches/batch-02-android-phase1/analysis.md"
+  - "metadata_extracted:platforms/android-app/samples:8"
+next_stage: "02-android-collect-phase2"

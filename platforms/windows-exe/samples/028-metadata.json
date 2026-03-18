@@ -1,0 +1,82 @@
+{
+  "id": "028",
+  "title": "[原创] 整数溢出漏洞利用：从 32 位截断到堆溢出链构建",
+  "original_url": "https://bbs.kanxue.com/thread-291198.htm",
+  "platform": "windows-exe",
+  "subtype": "integer_overflow",
+  "analysis_type": "exploit_development",
+  "difficulty": "advanced",
+  "quality_score": 8,
+  "date": "2025-03-15",
+  "author": "integer_overflow_exploiter",
+  "tags": ["integer-overflow", "heap-overflow", "size-calculation", "exploit-chain", "allocation-failure"],
+  "replies": 37,
+  "views": 2980,
+  "extracted": false,
+  "batch": 5,
+  "analysis_flow": {
+    "steps": [
+      {
+        "phase": "vulnerability_identification",
+        "actions": ["search_for_arithmetic_operations", "identify_mul_add_patterns", "find_buffer_allocation"],
+        "duration_min": 60,
+        "tools": ["ida-pro", "custom_scanner", "pattern_finder"]
+      },
+      {
+        "phase": "trigger_condition_analysis",
+        "actions": ["determine_overflow_threshold", "understand_input_combination", "find_maximum_size"],
+        "duration_min": 45,
+        "tools": ["ida-pro", "x64dbg", "python_calculator"]
+      },
+      {
+        "phase": "exploitation_path",
+        "actions": ["trigger_integer_wrap", "cause_small_allocation", "overflow_into_adjacent_chunk"],
+        "duration_min": 90,
+        "tools": ["x64dbg", "custom_fuzzer", "debugger"]
+      },
+      {
+        "phase": "heap_feng_shui",
+        "actions": ["control_allocation_sizes", "place_victim_chunk", "layout_heap_objects"],
+        "duration_min": 120,
+        "tools": ["custom_heap_sprayer", "windbg", "vmmap"]
+      },
+      {
+        "phase": "payload_construction",
+        "actions": ["corrupt_heap_metadata", "achieve_arbitrary_write", "exec_code_or_leak"],
+        "duration_min": 90,
+        "tools": ["x64dbg", "pwntools", "mona.py"]
+      }
+    ],
+    "total_duration_h": 6.8
+  },
+  "key_insights": [
+    "整数溢出本质: 计算大小时发生回绕（wrap），导致分配内存小于预期",
+    "典型模式: size = user_input * N + M，当 user_input 足够大时 32 位截断",
+    "利用链: 整数溢出 → 小分配 → 堆溢出覆盖相邻 chunk → 任意地址写",
+    "关键: 精确计算溢出触发值，确保分配大小可控",
+    "64 位程序也可能有 32 位截断（显式强制转换或函数只接受 32 位参数）",
+    "修复: 使用 SafeInt 或检查乘法结果是否小于任一操作数"
+  ],
+  "tool_chain": ["ida-pro", "x64dbg", "windbg", "pwntools", "custom_fuzzer", "vmmap"],
+  "decision_points": [
+    {
+      "question": "如何识别可利用的整数溢出？",
+      "answer": "寻找涉及用户输入的大小的乘法和加法，且结果用于内存分配",
+      "reason": "整数溢出必须影响内存分配大小才能后续利用"
+    },
+    {
+      "question": "如何精确触发溢出？",
+      "answer": "计算临界值: max_alloc = 2^32 / N，选择略大于此的值",
+      "reason": "32 位截断后 size = (user_input * N) & 0xFFFFFFFF，需要产生小值"
+    }
+  ],
+  "evidence": [
+    "识别漏洞代码: size = (width * height * 4) + header，其中 width 和 height 为用户输入",
+    "触发值: width=0x10000, height=0x10000 → 计算 0x100000000 → 截断为 0 → 分配 4 字节",
+    "后续 memcpy 复制 0x10000*0x10000*4 = 0x100000000 字节，造成堆溢出",
+    "堆风水: 在目标 chunk 前后分配 0x200 大小块，溢出一个覆盖下一个",
+    "最终实现任意地址写，提权到 SYSTEM"
+  ],
+  "success": true,
+  "lessons_learned": "整数溢出是常见但易被忽视的漏洞；需要仔细分析大小计算逻辑；利用难度中等，成功率高；应作为代码审计重点检查模式"
+}
